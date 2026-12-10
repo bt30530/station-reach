@@ -833,6 +833,25 @@ async function start() {
   render();
 }
 start();
+
+// Long station names in the tiles shrink to fit instead of breaking mid-word (never below 12px; after that they wrap).
+(() => {
+  let queued = false;
+  window.fitTiles = () => {
+    queued = false;
+    document.querySelectorAll('.tile > b').forEach((b) => {
+      b.style.fontSize = '';
+      b.style.overflowWrap = 'normal';  // a word too long for the tile now overflows, which is what we measure
+      let px = parseFloat(getComputedStyle(b).fontSize);
+      while (b.scrollWidth > b.clientWidth + 1 && px > 12) { px -= 1; b.style.fontSize = px + 'px'; }
+      if (b.scrollWidth > b.clientWidth + 1) b.style.overflowWrap = 'anywhere';  // still too wide at the minimum: break rather than spill
+    });
+  };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(window.fitTiles); } };
+  new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
+  addEventListener('resize', queue);
+  queue();
+})();
 </script>
 </body>
 </html>
