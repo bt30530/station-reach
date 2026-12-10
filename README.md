@@ -37,7 +37,7 @@ walking links and no allowance for connection times. `scripts/stations.json` is 
 longitude); stations with several timetable locations are matched through their shared STANOX plus a few aliases.
 The **Freight and other trains** tab (`public/trivia/freight.json`, written by the same script) covers the trains with no
 public stops, grouped by category code and headcode into freight, empty stock, light locomotives, engineering and
-specials. It shows which stations they pass through or stop at, the busiest terminals and yards (named from the
+specials. Each type is a clickable tile, and a station row opens to show its trains (read from `public/trivia/freight-detail.json`, loaded only when a row is opened). It shows which stations they pass through or stop at, the busiest terminals and yards (named from the
 timetable's own location names), and the longest workings. Mileage follows the route through listed stations, so it's a
 guide. One-off specials, charters and Royal Trains are scheduled too close to the day to appear in a timetable this far
 ahead, and Parliamentary trains can't be told apart from ordinary ones.

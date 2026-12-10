@@ -37,10 +37,21 @@ h3 { font-size: 15px; margin: 0 0 8px; }
 .dir-pill.back { background: var(--back); }
 .dir-pill svg { flex: none; }
 .sub { color: var(--muted); margin: 0 0 16px; }
-.sitenav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: -6px 0 12px; font-size: 14px; }
-.sitenav a { color: var(--accent); text-decoration: none; }
-.sitenav a:hover { text-decoration: underline; }
-.sitenav .exp { color: var(--warn); font-size: 12px; margin-left: 4px; }
+/* Folder tabs, top right: each colour belongs to a page, and the line under them takes the colour of the page you're on. */
+:root { --tab-blue: #dbe7ff; --tab-blue-ink: #164aa8; --tab-green: #d3eee2; --tab-green-ink: #0a5c40; --tab-amber: #fbe3bd; --tab-amber-ink: #7a3f00;
+  --tab-blue-line: #1f6feb; --tab-green-line: #0d8a5f; }
+@media (prefers-color-scheme: dark) {
+  :root { --tab-blue: #1d2a40; --tab-blue-ink: #a9c8ff; --tab-green: #12332a; --tab-green-ink: #8fdcbc; --tab-amber: #3a2a10; --tab-amber-ink: #f5c27a; }
+}
+.tabs { display: flex; justify-content: flex-end; gap: 4px; align-items: flex-end; border-bottom: 3px solid var(--tab-green-line); margin: 0 0 14px; }
+.tab { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 132px; height: 46px; border-radius: 10px 10px 0 0;
+  font-size: 14px; font-weight: 500; line-height: 1.15; text-decoration: none; }
+.tab small { font-size: 10.5px; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; margin-top: 2px; }
+.tab:hover { filter: brightness(.95); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tab.blue { background: var(--tab-blue); color: var(--tab-blue-ink); }
+.tab.green { background: var(--tab-green); color: var(--tab-green-ink); }
+.tab.amber { background: var(--tab-amber); color: var(--tab-amber-ink); }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-top: 18px; }
 .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .field { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 220px; flex: 1; }
@@ -144,13 +155,12 @@ td.num { white-space: nowrap; }
 </head>
 <body>
 <main>
+  <nav class="tabs" aria-label="Related pages">
+    <a class="tab blue" href="/trivia/">Train trivia</a>
+    <a class="tab amber" href="https://will-it-run.tobermory.io" target="_blank" rel="noopener">Will it run?<small>experimental</small></a>
+  </nav>
   <h1>Station Reach</h1>
   <p class="sub">Where do trains from a station go, how often, and how well does it connect to the places you care about?</p>
-  <nav class="sitenav" aria-label="Related pages">
-    <a href="/trivia/">Train trivia</a>
-    <a href="/trivia/?view=freight">Freight trains</a>
-    <a href="https://will-it-run.tobermory.io" target="_blank" rel="noopener">Will it run? <span class="exp">experimental</span></a>
-  </nav>
 
   <div class="panel">
     <div class="controls">
