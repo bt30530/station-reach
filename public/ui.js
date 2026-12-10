@@ -25,6 +25,9 @@
   function roll(span) {
     const text = span.textContent, w = document.createElement('span');
     w.className = 'rl'; w.setAttribute('aria-hidden', 'true');
+    // Whole-pixel row height: a fractional one (1.25em of 14px is 17.5px) leaves the digits resting half a pixel off the line.
+    const rh = Math.round(parseFloat(getComputedStyle(span).fontSize) * 1.25);
+    w.style.setProperty('--rh', rh + 'px');
     for (const ch of text) {
       const s = document.createElement('span');
       if (/\d/.test(ch)) {
@@ -40,7 +43,7 @@
     let i = 0;
     w.querySelectorAll('.rd').forEach((d) => {
       d.firstChild.style.transitionDelay = (i++ * 90) + 'ms';
-      d.firstChild.style.transform = `translateY(-${+d.dataset.n * 10}%)`;
+      d.firstChild.style.transform = `translateY(-${+d.dataset.n * rh}px)`;
     });
   }
 
