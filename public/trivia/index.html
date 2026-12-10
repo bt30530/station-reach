@@ -80,7 +80,17 @@ td.pos { color: var(--muted); width: 3.2em; text-align: right; }
 tr.gold td.pos { color: var(--warn); font-weight: 700; }
 td small { color: var(--muted); margin-left: 6px; }
 .bar { display: inline-block; height: 8px; background: var(--accent); border-radius: 4px; vertical-align: middle; margin-right: 8px; opacity: .8; }
+.tscroll { overflow-x: auto; max-width: 100%; }
 tr.det td { background: var(--bg); padding: 12px 14px 16px; }
+/* Phones: bars shrink to fit beside the figure, and cells tighten, so a table never pushes the page wider than the screen. */
+@media (max-width: 560px) {
+  td, th { padding-left: 5px; padding-right: 5px; }
+  .bar { max-width: 22vw; margin-right: 6px; }
+  td.pos { width: 2.4em; }
+  td small { display: block; margin: 0; }
+  th.num { white-space: normal; }
+  td:nth-child(5) .bar { max-width: 9vw; }  /* the five-column freight tables have less room */
+}
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
 .chips span { border-radius: 999px; background: var(--bg); padding: 2px 10px; font-size: 13px; }
 .chips span.more { border: 0; background: none; color: var(--muted); }
@@ -107,9 +117,9 @@ td .sub2 { display: block; color: var(--muted); font-size: 12.5px; }
 .tile { background: var(--accent-soft); border-radius: 10px; padding: 11px 13px; min-width: 0; }
 .tile b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .tile span { font-size: 12.5px; color: var(--muted); }
-.tile .two { display: flex; gap: 18px; }
+.tile .two { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .tile .two > div { min-width: 0; }
-.tile .two b { white-space: nowrap; }
+.tile .two b { white-space: nowrap; overflow-wrap: normal; }
 .tile .two span { display: block; white-space: nowrap; }
 /* Train type tiles on the freight view: a coloured headline, and the whole tile is the button. */
 .ctiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
@@ -210,10 +220,10 @@ footer .copyright { margin-top: 10px; }
       <button class="linkbtn" id="dir" title="Reverse the order"></button>
       <span class="note" id="count"></span>
     </div>
-    <table>
+    <div class="tscroll"><table>
       <thead><tr><th class="num">#</th><th>Station</th><th class="num" id="valhead"></th></tr></thead>
       <tbody id="rows"></tbody>
-    </table>
+    </table></div>
     <button class="linkbtn" id="more" hidden></button>
     <p class="note" id="status"></p>
   </section>
@@ -244,30 +254,30 @@ footer .copyright { margin-top: 10px; }
         </div>
         <span class="note" id="fst-count"></span>
       </div>
-      <table>
+      <div class="tscroll"><table>
         <thead><tr><th class="num">#</th><th>Station</th><th class="num">Passing</th><th class="num">Stopping</th><th class="num">Trains</th></tr></thead>
         <tbody id="fst-rows"></tbody>
-      </table>
+      </table></div>
       <button class="linkbtn" id="fst-more" hidden></button>
     </section>
 
     <section class="panel" id="sec-terminals" data-sec>
       <h2 id="fterm-title">Busiest terminals and yards</h2>
       <p class="blurb" id="fterm-blurb"></p>
-      <table>
+      <div class="tscroll"><table>
         <thead><tr><th class="num">#</th><th>Place</th><th class="num">Start here</th><th class="num">End here</th><th class="num">Trains</th></tr></thead>
         <tbody id="fterm-rows"></tbody>
-      </table>
+      </table></div>
       <button class="linkbtn" id="fterm-more" hidden></button>
     </section>
 
     <section class="panel" id="sec-workings" data-sec>
       <h2>Longest workings</h2>
       <p class="blurb" id="flong-blurb"></p>
-      <table>
+      <div class="tscroll"><table>
         <thead><tr><th>Train</th><th>Route</th><th class="num">Miles</th><th class="num">Time</th></tr></thead>
         <tbody id="flong-rows"></tbody>
-      </table>
+      </table></div>
       <button class="linkbtn" id="flong-more" hidden></button>
     </section>
   </div>
