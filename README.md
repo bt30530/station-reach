@@ -13,6 +13,30 @@ Live at https://commute.tobermory.io
 - **Journey settings**: modes of transport, walking speed and a minimum time to change (default 5 minutes, National
   Rail's standard; the router's own station minimum is about 2 minutes everywhere).
 
+## Train trivia
+
+`/trivia` ranks stations by things the national timetable can tell us: direct destinations, trains a day, reach with
+one change, how many changes it takes to get anywhere, first and last trains and more, for a typical weekday, Saturday
+and Sunday, plus a "changes between two stations" finder. It is also a static page, reading `public/trivia/network.json`.
+
+To rebuild that file:
+
+1. Subscribe (free) to **NWR Schedule** on [raildata.org.uk](https://raildata.org.uk). The marketplace can't send files
+   to a program on request, so download the latest `CIF_ALL_FULL_DAILY_toc-full.json.gz` (about 165 MB) by hand from the
+   product's **Data files** tab and put it in `data/` (git-ignored).
+2. `node scripts/build-trivia.mjs` (about 10 seconds).
+
+The reference days are set at the top of the script, or with `WEEKDAY=`, `SATURDAY=`, `SUNDAY=` (YYYY-MM-DD). Check them
+before trusting the output: January 2027, for example, has the North Wales coast and the Huddersfield line replaced by
+buses, which makes them look trainless, so the default is mid-April 2027. The script prints how many listed stations have
+no train (mostly Underground and DLR, which aren't in the national timetable).
+
+Only trains with public stops count (no freight, empty stock or buses). The highest-priority schedule record wins on the
+day (cancellation, then overlay, then new, then permanent). A change is a change of train at the same station, with no
+walking links and no allowance for connection times. `scripts/stations.json` is the station list (code, name, latitude,
+longitude); stations with several timetable locations are matched through their shared STANOX plus a few aliases.
+The timetable is Network Rail's, licensed under the Open Government Licence v3.0, and the page carries the attribution.
+
 Scheduled timetables and routing come from [Transitous](https://transitous.org) (MOTIS, built on operators'
 published data), so engineering works and strikes may not show. The map uses OpenStreetMap tiles. There is no
 backend and no API key: it is one static page.

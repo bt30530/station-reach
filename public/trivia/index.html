@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Train trivia · Station Reach</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+:root {
+  --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1f22; --muted: #6a6f76; --line: #e3e1da;
+  --accent: #1f6feb; --accent-soft: #e6efff; --warn: #b35c00; --back: #0d8a5f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131517; --panel: #1c1f22; --ink: #e8e8e6; --muted: #9aa0a6; --line: #2e3236;
+    --accent: #6ea8ff; --accent-soft: #1d2a40; --warn: #f0a050; --back: #11845c;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 19px; margin: 0 0 4px; }
+.sub { color: var(--muted); margin: 0 0 16px; }
+.sitenav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 12px; font-size: 14px; }
+.sitenav a { color: var(--accent); text-decoration: none; }
+.sitenav a:hover { text-decoration: underline; }
+.sitenav a[aria-current] { color: var(--muted); pointer-events: none; }
+.sitenav .exp { color: var(--warn); font-size: 12px; margin-left: 4px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-top: 18px; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.field { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 220px; flex: 1; }
+.field label, .lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+input[type=text], select {
+  font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 8px; padding: 9px 11px; width: 100%;
+}
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.search-box { position: relative; }
+.search-box input { padding-right: 40px; }
+.search-box .clear { position: absolute; top: 0; right: 0; bottom: 0; width: 40px; display: grid; place-items: center;
+  border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 0 8px 8px 0; padding: 0; }
+.search-box .clear:hover { color: var(--ink); }
+.search-box .clear:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.search-box input:placeholder-shown + .clear { display: none; }
+.suggest { position: absolute; top: 100%; left: 0; right: 0; z-index: 1000; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 8px; margin-top: 4px; box-shadow: 0 6px 24px rgba(0,0,0,.15);
+  max-height: 300px; overflow: auto; display: none; }
+.suggest button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left;
+  border: 0; background: none; color: var(--ink); font: inherit; padding: 8px 11px; cursor: pointer; }
+.suggest button:hover, .suggest button.active { background: var(--accent-soft); }
+.suggest small { color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; max-width: 100%; }
+.seg button { font: inherit; border: 0; background: var(--bg); color: var(--ink); padding: 9px 14px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+.stat { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+.stat b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12.5px; color: var(--muted); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--line); padding: 6px 8px; }
+td { padding: 7px 8px; border-bottom: 1px solid var(--line); }
+tr.item { cursor: pointer; }
+tr.item:hover { background: var(--accent-soft); }
+tr.item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+td.pos { color: var(--muted); width: 3.2em; text-align: right; }
+tr.gold td.pos { color: var(--warn); font-weight: 700; }
+td small { color: var(--muted); margin-left: 6px; }
+.bar { display: inline-block; height: 8px; background: var(--accent); border-radius: 4px; vertical-align: middle; margin-right: 8px; opacity: .8; }
+tr.det td { background: var(--bg); padding: 12px 14px 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.chips span { border: 1px solid var(--line); border-radius: 999px; background: var(--panel); padding: 2px 10px; font-size: 13px; }
+.chips span.more { border: 0; background: none; color: var(--muted); }
+.lbl.sec { display: block; margin-top: 12px; }
+.linkbtn { font: inherit; color: var(--accent); background: none; border: 0; padding: 6px 0; cursor: pointer; }
+.note { font-size: 13px; color: var(--muted); }
+.blurb { margin: 12px 0 4px; color: var(--muted); font-size: 14px; }
+.blurb b { color: var(--ink); }
+.pair-out { margin-top: 12px; font-size: 17px; font-weight: 600; }
+.pair-out .note { display: block; font-weight: 400; margin-top: 3px; }
+.path { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin-top: 8px; font-size: 15px; font-weight: 500; }
+.path i { color: var(--muted); font-style: normal; }
+.empty { color: var(--muted); padding: 18px 8px; }
+footer { color: var(--muted); font-size: 12.5px; margin-top: 28px; }
+footer a { color: inherit; }
+footer p { margin: 0 0 8px; }
+footer .copyright { margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Train trivia</h1>
+  <p class="sub">Which stations are the best connected, the busiest, the most remote? Worked out from the national timetable for a typical weekday, Saturday and Sunday.</p>
+  <nav class="sitenav" aria-label="Related pages">
+    <a href="/">← Station Reach</a>
+    <a href="/trivia/" aria-current="page">Train trivia</a>
+    <a href="https://will-it-run.tobermory.io" target="_blank" rel="noopener">Will it run? <span class="exp">experimental</span></a>
+  </nav>
+
+  <section class="panel">
+    <h2>How many changes between two stations?</h2>
+    <div class="controls">
+      <div class="field">
+        <label for="pa">From</label>
+        <div class="search-box"><input id="pa" type="text" autocomplete="off" placeholder="Start typing a station name"><button type="button" class="clear" aria-label="Clear station"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+        <div class="suggest" id="pa-s"></div>
+      </div>
+      <div class="field">
+        <label for="pb">To</label>
+        <div class="search-box"><input id="pb" type="text" autocomplete="off" placeholder="Start typing a station name"><button type="button" class="clear" aria-label="Clear station"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+        <div class="suggest" id="pb-s"></div>
+      </div>
+    </div>
+    <div class="pair-out" id="pair-out" aria-live="polite"></div>
+  </section>
+
+  <section class="panel">
+    <div class="controls">
+      <div>
+        <div class="field" style="min-width:0"><span class="lbl">Day</span></div>
+        <div class="seg" id="daytype">
+          <button data-d="weekday" class="on">Weekday</button><button data-d="saturday">Saturday</button><button data-d="sunday">Sunday</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="crit">Rank by</label>
+        <select id="crit"></select>
+      </div>
+      <div class="field">
+        <label for="find">Find a station</label>
+        <div class="search-box"><input id="find" type="text" autocomplete="off" placeholder="e.g. Crewe"><button type="button" class="clear" aria-label="Clear search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+      </div>
+    </div>
+    <p class="blurb" id="blurb"></p>
+    <div class="controls" style="justify-content:space-between">
+      <button class="linkbtn" id="dir" title="Reverse the order"></button>
+      <span class="note" id="count"></span>
+    </div>
+    <table>
+      <thead><tr><th class="num">#</th><th>Station</th><th class="num" id="valhead"></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <button class="linkbtn" id="more" hidden></button>
+    <p class="note" id="status"></p>
+  </section>
+
+  <footer>
+    <p id="notes"></p>
+    <p>Changes are train to train at the same station: no walking between stations, no Underground, and no allowance for how long the connection takes.
+      Counts use the passenger trains scheduled on the days shown, so engineering works and special services on those days are included.</p>
+    <p>Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a>.
+      Timetable: Network Rail, via the <a href="https://raildata.org.uk" target="_blank" rel="noopener">Rail Data Marketplace</a><span id="built"></span>.</p>
+    <div class="copyright">© 2026 <a href="https://tobermory.io">Tobermory.io</a> · Contact: <a href="mailto:hello@tobermory.io">hello@tobermory.io</a></div>
+  </footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = (n) => Number(n).toLocaleString('en-GB');
+const pad2 = (n) => String(n).padStart(2, '0');
+// Minutes since the start of the service day; past 1440 means after midnight.
+const clock = (m) => (m == null ? '–' : `${pad2(Math.floor((m % 1440) / 60))}:${pad2(m % 60)}${m >= 1440 ? ' (+1)' : ''}`);
+const MILES = 0.621371;
+const milesBetween = (a, b) => {
+  const r = Math.PI / 180;
+  const h = Math.sin((b[2] - a[2]) * r / 2) ** 2 + Math.cos(a[2] * r) * Math.cos(b[2] * r) * Math.sin((b[3] - a[3]) * r / 2) ** 2;
+  return 3958.8 * 2 * Math.asin(Math.sqrt(h));
+};
+
+const OPERATORS = {
+  AW: 'Transport for Wales', CC: 'c2c', CH: 'Chiltern', CS: 'Caledonian Sleeper', EM: 'East Midlands Railway',
+  ES: 'Eurostar', GC: 'Grand Central', GN: 'Great Northern', GR: 'LNER', GW: 'GWR', GX: 'Gatwick Express',
+  HC: 'Heathrow Connect', HT: 'Hull Trains', HX: 'Heathrow Express', IL: 'Island Line', LD: 'Lumo',
+  LE: 'Greater Anglia', LM: 'West Midlands Trains', LO: 'London Overground', ME: 'Merseyrail', NT: 'Northern',
+  SE: 'Southeastern', SN: 'Southern', SR: 'ScotRail', SW: 'South Western Railway', TL: 'Thameslink',
+  TP: 'TransPennine Express', VT: 'Avanti West Coast', XC: 'CrossCountry', XR: 'Elizabeth line',
+  LT: 'London Underground', EY: 'Eurotunnel',
+};
+const operatorName = (c) => OPERATORS[c] || c;
+
+// Each ranking: how to read a number for a station, how to show it, and which way is "top".
+const CRITERIA = {
+  direct: { label: 'Direct destinations', unit: 'stations', top: 'desc', bar: true,
+    blurb: 'Stations you can get to <b>without changing</b>.', get: (d, i) => d.adj[i].length },
+  trains: { label: 'Trains a day', unit: 'trains', top: 'desc', bar: true,
+    blurb: 'Passenger trains that call at the station (a train counts once, however many stops it makes).', get: (d, i) => d.trains[i] },
+  operators: { label: 'Train companies', unit: 'companies', top: 'desc', bar: true,
+    blurb: 'How many different train companies call at the station.', get: (d, i) => d.operators[i].length },
+  far: { label: 'Longest direct journey', unit: 'miles', top: 'desc', bar: true,
+    blurb: 'The furthest station you can reach without changing, in a straight line.', get: (d, i) => Math.round(d.farKm[i] * MILES) },
+  reach1: { label: 'Reach with one change', unit: 'stations', top: 'desc', bar: true,
+    blurb: 'Stations you can reach with <b>at most one change</b>, ignoring how long the connection takes.', get: (d, i) => d.reach1[i] },
+  ecc: { label: 'Changes to reach anywhere', unit: 'changes', top: 'desc', bar: true,
+    blurb: 'The most changes you would ever need to get from here to any other station. The top of the list is the most remote.', get: (d, i) => d.ecc[i] },
+  mean: { label: 'Average changes to anywhere', unit: 'changes', top: 'asc', bar: true, dp: 2,
+    blurb: 'The average number of changes needed to reach every other station. The top of the list is the best connected.', get: (d, i) => d.meanChanges[i] },
+  first: { label: 'Earliest first train', top: 'asc', fmt: clock,
+    blurb: 'The first departure after 4am.', get: (d, i) => d.first[i] },
+  last: { label: 'Latest last train', top: 'desc', fmt: clock,
+    blurb: 'The last departure before 4am the next morning, so a train just after midnight counts as the previous day\'s last.', get: (d, i) => d.last[i] },
+};
+
+const S = { data: null, day: 'weekday', crit: 'direct', dir: null, shown: 50, filter: '', open: new Set(), a: -1, b: -1 };
+const DAY_WORD = { weekday: 'weekday', saturday: 'Saturday', sunday: 'Sunday' };
+const params = new URLSearchParams(location.search);
+const dayParam = { weekday: 'weekday', sat: 'saturday', saturday: 'saturday', sun: 'sunday', sunday: 'sunday' }[params.get('day')];
+if (dayParam) S.day = dayParam;
+if (CRITERIA[params.get('by')]) S.crit = params.get('by');
+
+const day = () => S.data.days[S.day];
+const nm = (i) => S.data.stations[i][1];
+
+function ranking() {
+  const d = day(), c = CRITERIA[S.crit], dir = S.dir || c.top, rows = [];
+  for (let i = 0; i < S.data.stations.length; i++) {
+    if (!d.trains[i]) continue;
+    const v = c.get(d, i);
+    if (v != null) rows.push({ i, v });
+  }
+  rows.sort((a, b) => (dir === 'desc' ? b.v - a.v : a.v - b.v) || nm(a.i).localeCompare(nm(b.i)));
+  // Equal values share a position.
+  rows.forEach((r, k) => {
+    r.rank = k > 0 && rows[k - 1].v === r.v ? rows[k - 1].rank : k + 1;
+    r.tied = (k > 0 && rows[k - 1].v === r.v) || (k + 1 < rows.length && rows[k + 1].v === r.v);
+  });
+  return rows;
+}
+
+function detail(i) {
+  const d = day(), st = S.data.stations;
+  const far = d.adj[i].map((j) => [j, milesBetween(st[i], st[j])]).sort((a, b) => b[1] - a[1])[0];
+  const names = d.adj[i].map(nm).sort((a, b) => a.localeCompare(b));
+  const LIMIT = 80;
+  return `<div class="stats">
+      <div class="stat"><b>${num(d.adj[i].length)}</b><span>direct destinations</span></div>
+      <div class="stat"><b>${num(d.trains[i])}</b><span>trains a day</span></div>
+      <div class="stat"><b>${num(d.reach1[i])}</b><span>stations with one change</span></div>
+      <div class="stat"><b>${d.ecc[i] ?? '–'}</b><span>changes to reach anywhere</span></div>
+      <div class="stat"><b>${clock(d.first[i])} – ${clock(d.last[i])}</b><span>first and last train</span></div>
+      <div class="stat"><b>${far ? esc(nm(far[0])) : '–'}</b><span>furthest direct${far ? ` (${Math.round(far[1])} mi)` : ''}</span></div>
+    </div>
+    <span class="lbl">Train companies</span>
+    <div class="chips">${d.operators[i].map((o) => `<span>${esc(operatorName(o))}</span>`).join('')}</div>
+    <span class="lbl sec">Direct to</span>
+    <div class="chips">${names.slice(0, LIMIT).map((n) => `<span>${esc(n)}</span>`).join('')}${names.length > LIMIT ? `<span class="more">and ${num(names.length - LIMIT)} more</span>` : ''}</div>`;
+}
+
+function render() {
+  const d = day(), c = CRITERIA[S.crit], dir = S.dir || c.top;
+  const rows = ranking();
+  const max = Math.max(1, ...rows.map((r) => r.v));
+  const q = S.filter.trim().toLowerCase();
+  const matching = q ? rows.filter((r) => nm(r.i).toLowerCase().includes(q) || S.data.stations[r.i][0].toLowerCase() === q) : rows;
+  const shown = q ? matching.slice(0, 200) : matching.slice(0, S.shown);
+
+  $('blurb').innerHTML = `<b>${esc(c.label)}</b> on a ${DAY_WORD[S.day]} (${esc(d.label)}). ${c.blurb}`;
+  $('valhead').textContent = c.unit || c.label;
+  $('dir').textContent = dir === 'desc' ? '↓ Highest first (reverse)' : '↑ Lowest first (reverse)';
+  $('count').textContent = q ? `${num(matching.length)} of ${num(rows.length)} stations` : `${num(rows.length)} stations ranked`;
+  if (!shown.length) { $('rows').innerHTML = '<tr><td colspan="3" class="empty">No matching stations.</td></tr>'; $('more').hidden = true; return; }
+  $('rows').innerHTML = shown.map((r) => {
+    const open = S.open.has(r.i);
+    const text = c.fmt ? c.fmt(r.v) : c.dp ? r.v.toFixed(c.dp) : num(r.v);
+    return `<tr class="item ${r.rank === 1 ? 'gold' : ''}" data-i="${r.i}" tabindex="0" aria-expanded="${open}">
+        <td class="pos">${r.tied ? '=' : ''}${r.rank}</td>
+        <td>${esc(nm(r.i))}<small>${esc(S.data.stations[r.i][0])}</small></td>
+        <td class="num">${c.bar ? `<span class="bar" style="width:${Math.max(2, (r.v / max) * 110).toFixed(0)}px"></span>` : ''}<b>${text}</b></td>
+      </tr>${open ? `<tr class="det"><td colspan="3">${detail(r.i)}</td></tr>` : ''}`;
+  }).join('');
+  $('more').hidden = !!q || matching.length <= shown.length;
+  $('more').textContent = `Show more (${num(matching.length - shown.length)} left)`;
+}
+
+// ---- Changes between two stations -----------------------------------------------------------
+function route(a, b) {
+  const adj = day().adj;
+  const prev = new Int32Array(adj.length).fill(-2);
+  prev[a] = -1;
+  let frontier = [a];
+  while (frontier.length && prev[b] === -2) {
+    const next = [];
+    for (const u of frontier) for (const v of adj[u]) if (prev[v] === -2) { prev[v] = u; next.push(v); }
+    frontier = next;
+  }
+  if (prev[b] === -2) return null;
+  const path = [];
+  for (let n = b; n !== -1; n = prev[n]) path.push(n);
+  return path.reverse();
+}
+
+function renderPair() {
+  const out = $('pair-out');
+  const { a, b } = S;
+  if (a < 0 || b < 0) { out.innerHTML = ''; return; }
+  const d = day(), word = DAY_WORD[S.day];
+  if (a === b) { out.textContent = 'That is the same station.'; return; }
+  if (!d.trains[a] || !d.trains[b]) { out.textContent = `${nm(d.trains[a] ? b : a)} has no train in the timetable on a ${word}.`; return; }
+  const path = route(a, b);
+  if (!path) { out.textContent = `No route by train on a ${word}, however many changes.`; return; }
+  const changes = path.length - 2;
+  let extra = '';
+  if (changes === 1) {
+    const via = d.adj[a].filter((x) => d.adj[x].includes(b)).map(nm).sort((x, y) => x.localeCompare(y));
+    extra = `<span class="note">${via.length === 1 ? 'The only place to change is' : `${via.length} places you could change:`} ${esc(via.slice(0, 8).join(', '))}${via.length > 8 ? ` and ${via.length - 8} more` : ''}.</span>`;
+  }
+  out.innerHTML = `${changes === 0 ? 'A direct train' : changes === 1 ? '1 change' : `${changes} changes`} on a ${word}.${extra}
+    <div class="path">${path.map((p) => `<span>${esc(nm(p))}</span>`).join('<i>→</i>')}</div>`;
+}
+
+// ---- Station search boxes -----------------------------------------------------------------------
+function search(q) {
+  q = q.trim().toLowerCase();
+  if (!q) return [];
+  const scored = [];
+  S.data.stations.forEach((s, i) => {
+    if (!day().trains[i]) return;
+    const name = s[1].toLowerCase();
+    const score = s[0].toLowerCase() === q ? 0 : name.startsWith(q) ? 1 : name.split(/[\s-]+/).some((w) => w.startsWith(q)) ? 2 : name.includes(q) ? 3 : -1;
+    if (score >= 0) scored.push([score, i]);
+  });
+  return scored.sort((x, y) => x[0] - y[0] || nm(x[1]).localeCompare(nm(y[1]))).slice(0, 8).map((x) => x[1]);
+}
+
+function suggest(input, list, onPick) {
+  let items = [], active = -1;
+  const close = () => { list.style.display = 'none'; };
+  const mark = () => list.querySelectorAll('button').forEach((b, k) => b.classList.toggle('active', k === active));
+  const pick = (i) => { input.value = nm(i); close(); onPick(i); };
+  input.addEventListener('input', () => {
+    items = search(input.value); active = items.length ? 0 : -1;
+    if (!input.value.trim()) onPick(-1);
+    list.innerHTML = items.map((i, k) => `<button type="button" data-i="${i}" class="${k === 0 ? 'active' : ''}"><span>${esc(nm(i))}</span><small>${esc(S.data.stations[i][0])}</small></button>`).join('');
+    list.style.display = items.length ? 'block' : 'none';
+  });
+  input.addEventListener('keydown', (e) => {
+    if (list.style.display !== 'block') return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); active = (active + 1) % items.length; mark(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); active = (active - 1 + items.length) % items.length; mark(); }
+    else if (e.key === 'Enter') { e.preventDefault(); pick(items[active]); }
+    else if (e.key === 'Escape') close();
+  });
+  list.addEventListener('mousedown', (e) => { const b = e.target.closest('button'); if (b) { e.preventDefault(); pick(+b.dataset.i); } });
+  input.addEventListener('blur', () => setTimeout(close, 120));
+  input.parentElement.querySelector('.clear')?.addEventListener('click', () => { input.value = ''; close(); onPick(-1); input.focus(); });
+}
+
+// ---- Start ---------------------------------------------------------------------------------------
+async function start() {
+  try {
+    S.data = await (await fetch('/trivia/network.json')).json();
+  } catch (e) {
+    $('status').textContent = "Couldn't load the timetable data. Please try again.";
+    return;
+  }
+  const d = S.data;
+  $('crit').innerHTML = Object.entries(CRITERIA).map(([k, c]) => `<option value="${k}">${esc(c.label)}</option>`).join('');
+  $('crit').value = S.crit;
+  $('daytype').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.d === S.day));
+  $('built').textContent = ` (timetable file built ${d.built})`;
+  const ranked = new Set();
+  for (const k of Object.values(d.days)) k.trains.forEach((t, i) => { if (t) ranked.add(i); });
+  $('notes').textContent = `${num(ranked.size)} of the ${num(d.stations.length)} stations in the list are ranked. The rest (mostly Underground and DLR stations, which are outside the national timetable) are left out.`;
+
+  $('crit').addEventListener('change', (e) => { S.crit = e.target.value; S.dir = null; S.shown = 50; render(); });
+  $('daytype').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-d]');
+    if (!b) return;
+    S.day = b.dataset.d;
+    $('daytype').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    render(); renderPair();
+  });
+  $('dir').addEventListener('click', () => { S.dir = (S.dir || CRITERIA[S.crit].top) === 'desc' ? 'asc' : 'desc'; render(); });
+  $('find').addEventListener('input', (e) => { S.filter = e.target.value; render(); });
+  $('find').parentElement.querySelector('.clear').addEventListener('click', () => { $('find').value = ''; S.filter = ''; render(); });
+  $('more').addEventListener('click', () => { S.shown += 100; render(); });
+  const toggle = (tr) => {
+    const i = +tr.dataset.i;
+    S.open.has(i) ? S.open.delete(i) : S.open.add(i);
+    render();
+  };
+  $('rows').addEventListener('click', (e) => { const tr = e.target.closest('tr.item'); if (tr) toggle(tr); });
+  $('rows').addEventListener('keydown', (e) => { const tr = e.target.closest('tr.item'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(tr); } });
+  suggest($('pa'), $('pa-s'), (i) => { S.a = i; renderPair(); });
+  suggest($('pb'), $('pb-s'), (i) => { S.b = i; renderPair(); });
+  render();
+}
+start();
+</script>
+</body>
+</html>

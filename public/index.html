@@ -37,6 +37,10 @@ h3 { font-size: 15px; margin: 0 0 8px; }
 .dir-pill.back { background: var(--back); }
 .dir-pill svg { flex: none; }
 .sub { color: var(--muted); margin: 0 0 16px; }
+.sitenav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: -6px 0 12px; font-size: 14px; }
+.sitenav a { color: var(--accent); text-decoration: none; }
+.sitenav a:hover { text-decoration: underline; }
+.sitenav .exp { color: var(--warn); font-size: 12px; margin-left: 4px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-top: 18px; }
 .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .field { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 220px; flex: 1; }
@@ -142,6 +146,10 @@ td.num { white-space: nowrap; }
 <main>
   <h1>Station Reach</h1>
   <p class="sub">Where do trains from a station go, how often, and how well does it connect to the places you care about?</p>
+  <nav class="sitenav" aria-label="Related pages">
+    <a href="/trivia/">Train trivia</a>
+    <a href="https://will-it-run.tobermory.io" target="_blank" rel="noopener">Will it run? <span class="exp">experimental</span></a>
+  </nav>
 
   <div class="panel">
     <div class="controls">
