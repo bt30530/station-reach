@@ -84,6 +84,13 @@ tr.det td { background: var(--bg); padding: 12px 14px 16px; }
 .path { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin-top: 8px; font-size: 15px; font-weight: 500; }
 .path i { color: var(--muted); font-style: normal; }
 .empty { color: var(--muted); padding: 18px 8px; }
+.view { margin: 4px 0 0; }
+.seg.scroll { overflow-x: auto; }
+.seg.scroll button { white-space: nowrap; }
+.tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11px; vertical-align: 1px; }
+td.dim { color: var(--muted); }
+.hc { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+td .sub2 { display: block; color: var(--muted); font-size: 12.5px; }
 footer { color: var(--muted); font-size: 12.5px; margin-top: 28px; }
 footer a { color: inherit; }
 footer p { margin: 0 0 8px; }
@@ -100,6 +107,11 @@ footer .copyright { margin-top: 10px; }
     <a href="https://will-it-run.tobermory.io" target="_blank" rel="noopener">Will it run? <span class="exp">experimental</span></a>
   </nav>
 
+  <div class="seg view" id="view" role="group" aria-label="Which trains">
+    <button data-v="passenger" class="on">Passenger trains</button><button data-v="freight">Freight and other trains</button>
+  </div>
+
+  <div id="v-passenger">
   <section class="panel">
     <h2>How many changes between two stations?</h2>
     <div class="controls">
@@ -146,11 +158,71 @@ footer .copyright { margin-top: 10px; }
     <button class="linkbtn" id="more" hidden></button>
     <p class="note" id="status"></p>
   </section>
+  </div>
+
+  <div id="v-freight" hidden>
+    <section class="panel">
+      <div class="controls">
+        <div>
+          <div class="field" style="min-width:0"><span class="lbl">Day</span></div>
+          <div class="seg" id="fdaytype">
+            <button data-d="weekday" class="on">Weekday</button><button data-d="saturday">Saturday</button><button data-d="sunday">Sunday</button>
+          </div>
+        </div>
+        <div style="max-width:100%">
+          <div class="field" style="min-width:0"><span class="lbl">Type of train</span></div>
+          <div class="seg scroll" id="fclass"></div>
+        </div>
+      </div>
+      <p class="blurb" id="fblurb"></p>
+      <div class="stats" id="fstats"></div>
+      <p class="note">These are the trains with <b>no public stops</b>: none of them carries passengers. They are planned train paths, and freight only runs when there is something to carry, so not every path is used on the day.</p>
+    </section>
+
+    <section class="panel">
+      <h2 id="fst-title">Where they run</h2>
+      <p class="blurb" id="fst-blurb"></p>
+      <div class="controls">
+        <div class="field">
+          <label for="ffind">Find a station</label>
+          <div class="search-box"><input id="ffind" type="text" autocomplete="off" placeholder="e.g. Peterborough"><button type="button" class="clear" aria-label="Clear search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+        </div>
+        <span class="note" id="fst-count"></span>
+      </div>
+      <table>
+        <thead><tr><th class="num">#</th><th>Station</th><th class="num">Passing</th><th class="num">Stopping</th><th class="num">Trains</th></tr></thead>
+        <tbody id="fst-rows"></tbody>
+      </table>
+      <button class="linkbtn" id="fst-more" hidden></button>
+    </section>
+
+    <section class="panel">
+      <h2 id="fterm-title">Busiest terminals and yards</h2>
+      <p class="blurb" id="fterm-blurb"></p>
+      <table>
+        <thead><tr><th class="num">#</th><th>Place</th><th class="num">Start here</th><th class="num">End here</th><th class="num">Trains</th></tr></thead>
+        <tbody id="fterm-rows"></tbody>
+      </table>
+      <button class="linkbtn" id="fterm-more" hidden></button>
+    </section>
+
+    <section class="panel">
+      <h2>Longest workings</h2>
+      <p class="blurb" id="flong-blurb"></p>
+      <table>
+        <thead><tr><th>Train</th><th>Route</th><th class="num">Miles</th><th class="num">Time</th></tr></thead>
+        <tbody id="flong-rows"></tbody>
+      </table>
+      <button class="linkbtn" id="flong-more" hidden></button>
+    </section>
+  </div>
 
   <footer>
     <p id="notes"></p>
     <p>Changes are train to train at the same station: no walking between stations, no Underground, and no allowance for how long the connection takes.
       Counts use the passenger trains scheduled on the days shown, so engineering works and special services on those days are included.</p>
+    <p>Freight and other trains: classified from each train's category code and headcode, so the groups are a good guide rather than an official split.
+      A "working" is one train's planned run from its first to its last location. Its mileage is estimated by following the route through the stations in this list (yards and terminals have no coordinates), so it is a guide, and round trips can look long. Specials planned only weeks ahead, such as charters, are not in a timetable this far in advance.</p>
     <p>Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a>.
       Timetable: Network Rail, via the <a href="https://raildata.org.uk" target="_blank" rel="noopener">Rail Data Marketplace</a><span id="built"></span>.</p>
     <div class="copyright">© 2026 <a href="https://tobermory.io">Tobermory.io</a> · Contact: <a href="mailto:hello@tobermory.io">hello@tobermory.io</a></div>
@@ -204,12 +276,13 @@ const CRITERIA = {
     blurb: 'The last departure before 4am the next morning, so a train just after midnight counts as the previous day\'s last.', get: (d, i) => d.last[i] },
 };
 
-const S = { data: null, day: 'weekday', crit: 'direct', dir: null, shown: 50, filter: '', open: new Set(), a: -1, b: -1 };
+const S = { view: 'passenger', fclass: 'freight', fshown: 40, fterm: 25, flong: 12, ffilter: '', data: null, fdata: null, day: 'weekday', crit: 'direct', dir: null, shown: 50, filter: '', open: new Set(), a: -1, b: -1 };
 const DAY_WORD = { weekday: 'weekday', saturday: 'Saturday', sunday: 'Sunday' };
 const params = new URLSearchParams(location.search);
 const dayParam = { weekday: 'weekday', sat: 'saturday', saturday: 'saturday', sun: 'sunday', sunday: 'sunday' }[params.get('day')];
 if (dayParam) S.day = dayParam;
 if (CRITERIA[params.get('by')]) S.crit = params.get('by');
+if (params.get('view') === 'freight') S.view = 'freight';
 
 const day = () => S.data.days[S.day];
 const nm = (i) => S.data.stations[i][1];
@@ -348,6 +421,121 @@ function suggest(input, list, onPick) {
   input.parentElement.querySelector('.clear')?.addEventListener('click', () => { input.value = ''; close(); onPick(-1); input.focus(); });
 }
 
+
+// ---- Freight and other trains ------------------------------------------------------------------
+const CLASS_SHORT = { freight: 'Freight', stock: 'Empty stock', light: 'Light locos', engineering: 'Engineering', other: 'Specials' };
+const CLASS_TEXT = {
+  freight: { st: 'Freight trains that pass through or stop at each station. A freight train usually just goes through, so most counts are "passing".',
+    term: 'Terminals, ports, quarries, power stations and yards where the most freight trains start or finish.',
+    long: 'The longest freight trains by distance along their route.' },
+  stock: { st: 'Empty passenger trains going to and from depots and sidings. Big termini top the list because every train comes in empty or leaves empty.',
+    term: 'Depots and sidings where the most empty-stock moves start or finish. A big terminus can appear as both a station and a depot link.',
+    long: 'The longest empty-stock moves by distance along their route, such as trains going for maintenance.' },
+  light: { st: 'Locomotives running by themselves, to or from a job.',
+    term: 'The places light locomotives most often set off from or arrive at.',
+    long: 'The longest light-engine runs by distance along their route.' },
+  engineering: { st: 'Departmental trains: track maintenance, measuring and test trains.',
+    term: 'Yards and depots where engineering and test trains start or finish.',
+    long: 'The longest engineering and test workings by distance along their route.' },
+  other: { st: 'Trains with no public stops that are neither freight nor stock: unadvertised passenger moves and specials.',
+    term: 'Where these trains start or finish.',
+    long: 'The longest of these workings by distance along their route.' },
+};
+const hm = (m) => `${Math.floor(m / 60)}h ${pad2(m % 60)}`;
+
+function showView(v) {
+  S.view = v;
+  $('v-passenger').hidden = v !== 'passenger';
+  $('v-freight').hidden = v !== 'freight';
+  $('view').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  history.replaceState(null, '', v === 'freight' ? '?view=freight' : location.pathname);
+  if (v === 'freight') loadFreight();
+}
+
+let freightLoading = null;
+function loadFreight() {
+  if (S.fdata) { renderFreight(); return; }
+  freightLoading ||= fetch('/trivia/freight.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((d) => { S.fdata = d; renderFreight(); })
+    .catch(() => { freightLoading = null; $('fblurb').textContent = "Couldn't load the freight data. Please try again."; });
+}
+
+function initFreight() {
+  $('fclass').innerHTML = Object.keys(CLASS_SHORT).map((c) => `<button data-c="${c}" class="${c === S.fclass ? 'on' : ''}">${CLASS_SHORT[c]}</button>`).join('');
+  $('fclass').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-c]');
+    if (!b) return;
+    S.fclass = b.dataset.c; S.fshown = 40; S.fterm = 25; S.flong = 12;
+    $('fclass').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    renderFreight();
+  });
+  $('ffind').addEventListener('input', (e) => { S.ffilter = e.target.value; renderFreight(); });
+  $('ffind').parentElement.querySelector('.clear').addEventListener('click', () => { $('ffind').value = ''; S.ffilter = ''; renderFreight(); });
+  $('fst-more').addEventListener('click', () => { S.fshown += 100; renderFreight(); });
+  $('fterm-more').addEventListener('click', () => { S.fterm = 60; renderFreight(); });
+  $('flong-more').addEventListener('click', () => { S.flong = 30; renderFreight(); });
+}
+
+function renderFreight() {
+  if (!S.fdata || !S.data) return;
+  const c = S.fclass, d = S.fdata.days[S.day], txt = CLASS_TEXT[c], word = DAY_WORD[S.day];
+  $('fblurb').innerHTML = `<b>${esc(S.fdata.classes[c].label)}</b> on a ${word} (${esc(d.label)}). ${esc(S.fdata.classes[c].blurb)}`;
+  $('fstats').innerHTML = [['passenger', 'Passenger trains (for comparison)', d.passenger], ...Object.keys(CLASS_SHORT).map((k) => [k, S.fdata.classes[k].label, d.trains[k]])]
+    .map(([k, label, n]) => `<div class="stat" ${k === c ? 'style="outline:2px solid var(--accent)"' : ''}><b>${num(n)}</b><span>${esc(label)}</span></div>`).join('');
+
+  // Stations
+  const rows = [];
+  for (let i = 0; i < S.data.stations.length; i++) {
+    const p = d.pass[c][i], st = d.stop[c][i];
+    if (p + st) rows.push({ i, p, st, v: p + st });
+  }
+  rows.sort((a, b) => b.v - a.v || nm(a.i).localeCompare(nm(b.i)));
+  rows.forEach((r, k) => { r.rank = k > 0 && rows[k - 1].v === r.v ? rows[k - 1].rank : k + 1; r.tied = (k > 0 && rows[k - 1].v === r.v) || (k + 1 < rows.length && rows[k + 1].v === r.v); });
+  const q = S.ffilter.trim().toLowerCase();
+  const match = q ? rows.filter((r) => nm(r.i).toLowerCase().includes(q) || S.data.stations[r.i][0].toLowerCase() === q) : rows;
+  const shown = q ? match.slice(0, 200) : match.slice(0, S.fshown);
+  const max = Math.max(1, ...rows.map((r) => r.v));
+  $('fst-title').textContent = `${CLASS_SHORT[c]}: where they run`;
+  $('fst-blurb').textContent = txt.st;
+  $('fst-count').textContent = q ? `${num(match.length)} of ${num(rows.length)} stations` : `${num(rows.length)} stations see these trains`;
+  $('fst-rows').innerHTML = shown.length ? shown.map((r) => `<tr class="${r.rank === 1 ? 'gold' : ''}">
+      <td class="pos">${r.tied ? '=' : ''}${r.rank}</td><td>${esc(nm(r.i))}<small>${esc(S.data.stations[r.i][0])}</small></td>
+      <td class="num dim">${num(r.p)}</td><td class="num dim">${num(r.st)}</td>
+      <td class="num"><span class="bar" style="width:${Math.max(2, (r.v / max) * 90).toFixed(0)}px"></span><b>${num(r.v)}</b></td></tr>`).join('')
+    : '<tr><td colspan="5" class="empty">No trains of this type on that day.</td></tr>';
+  $('fst-more').hidden = !!q || match.length <= shown.length;
+  $('fst-more').textContent = `Show more (${num(match.length - shown.length)} left)`;
+
+  // Terminals and yards
+  const terms = d.terminals[c], tmax = Math.max(1, ...terms.map((t) => t[1] + t[2]));
+  const tshown = terms.slice(0, S.fterm);
+  $('fterm-title').textContent = `${CLASS_SHORT[c]}: busiest terminals and yards`;
+  $('fterm-blurb').textContent = txt.term;
+  let trank = 0, tprev = -1;
+  $('fterm-rows').innerHTML = tshown.length ? tshown.map((t, k) => {
+    const v = t[1] + t[2];
+    if (v !== tprev) { trank = k + 1; tprev = v; }
+    const tied = (k > 0 && v === terms[k - 1][1] + terms[k - 1][2]) || (k + 1 < terms.length && v === terms[k + 1][1] + terms[k + 1][2]);
+    return `<tr class="${trank === 1 ? 'gold' : ''}"><td class="pos">${tied ? '=' : ''}${trank}</td>
+      <td>${esc(t[0])}${t[3] >= 0 ? '<span class="tag">station</span>' : ''}</td>
+      <td class="num dim">${num(t[1])}</td><td class="num dim">${num(t[2])}</td>
+      <td class="num"><span class="bar" style="width:${Math.max(2, (v / tmax) * 90).toFixed(0)}px"></span><b>${num(v)}</b></td></tr>`;
+  }).join('') : '<tr><td colspan="5" class="empty">No trains of this type on that day.</td></tr>';
+  $('fterm-more').hidden = terms.length <= S.fterm;
+  $('fterm-more').textContent = `Show all ${terms.length}`;
+
+  // Longest workings
+  const longs = d.longest[c], lshown = longs.slice(0, S.flong);
+  $('flong-blurb').textContent = txt.long;
+  $('flong-rows').innerHTML = lshown.length ? lshown.map((l) => `<tr>
+      <td class="hc">${esc(l.head)}</td>
+      <td>${esc(l.from)} → ${esc(l.to)}<span class="sub2">${num(l.stations)} listed stations on the way</span></td>
+      <td class="num"><b>~${num(l.miles)}</b></td><td class="num dim">${l.mins > 0 ? hm(l.mins) : '–'}</td></tr>`).join('')
+    : '<tr><td colspan="4" class="empty">No trains of this type on that day.</td></tr>';
+  $('flong-more').hidden = longs.length <= S.flong;
+  $('flong-more').textContent = `Show all ${longs.length}`;
+}
+
 // ---- Start ---------------------------------------------------------------------------------------
 async function start() {
   try {
@@ -359,20 +547,25 @@ async function start() {
   const d = S.data;
   $('crit').innerHTML = Object.entries(CRITERIA).map(([k, c]) => `<option value="${k}">${esc(c.label)}</option>`).join('');
   $('crit').value = S.crit;
-  $('daytype').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.d === S.day));
+  for (const id of ['daytype', 'fdaytype']) $(id).querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.d === S.day));
   $('built').textContent = ` (timetable file built ${d.built})`;
   const ranked = new Set();
   for (const k of Object.values(d.days)) k.trains.forEach((t, i) => { if (t) ranked.add(i); });
   $('notes').textContent = `${num(ranked.size)} of the ${num(d.stations.length)} stations in the list are ranked. The rest (mostly Underground and DLR stations, which are outside the national timetable) are left out.`;
 
   $('crit').addEventListener('change', (e) => { S.crit = e.target.value; S.dir = null; S.shown = 50; render(); });
-  $('daytype').addEventListener('click', (e) => {
+  const setDay = (e) => {
     const b = e.target.closest('button[data-d]');
     if (!b) return;
     S.day = b.dataset.d;
-    $('daytype').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-    render(); renderPair();
-  });
+    for (const id of ['daytype', 'fdaytype']) $(id).querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.d === S.day));
+    render(); renderPair(); if (S.view === 'freight') renderFreight();
+  };
+  $('daytype').addEventListener('click', setDay);
+  $('fdaytype').addEventListener('click', setDay);
+  $('view').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) showView(b.dataset.v); });
+  initFreight();
+  if (S.view === 'freight') showView('freight');
   $('dir').addEventListener('click', () => { S.dir = (S.dir || CRITERIA[S.crit].top) === 'desc' ? 'asc' : 'desc'; render(); });
   $('find').addEventListener('input', (e) => { S.filter = e.target.value; render(); });
   $('find').parentElement.querySelector('.clear').addEventListener('click', () => { $('find').value = ''; S.filter = ''; render(); });

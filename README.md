@@ -31,10 +31,17 @@ before trusting the output: January 2027, for example, has the North Wales coast
 buses, which makes them look trainless, so the default is mid-April 2027. The script prints how many listed stations have
 no train (mostly Underground and DLR, which aren't in the national timetable).
 
-Only trains with public stops count (no freight, empty stock or buses). The highest-priority schedule record wins on the
+The passenger rankings only count trains with public stops (no freight, empty stock or buses). The highest-priority schedule record wins on the
 day (cancellation, then overlay, then new, then permanent). A change is a change of train at the same station, with no
 walking links and no allowance for connection times. `scripts/stations.json` is the station list (code, name, latitude,
 longitude); stations with several timetable locations are matched through their shared STANOX plus a few aliases.
+The **Freight and other trains** tab (`public/trivia/freight.json`, written by the same script) covers the trains with no
+public stops, grouped by category code and headcode into freight, empty stock, light locomotives, engineering and
+specials. It shows which stations they pass through or stop at, the busiest terminals and yards (named from the
+timetable's own location names), and the longest workings. Mileage follows the route through listed stations, so it's a
+guide. One-off specials, charters and Royal Trains are scheduled too close to the day to appear in a timetable this far
+ahead, and Parliamentary trains can't be told apart from ordinary ones.
+
 The timetable is Network Rail's, licensed under the Open Government Licence v3.0, and the page carries the attribution.
 
 Scheduled timetables and routing come from [Transitous](https://transitous.org) (MOTIS, built on operators'

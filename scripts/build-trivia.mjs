@@ -52,6 +52,7 @@ const km = (a, b) => {
 // ---- Pass 1: read the file --------------------------------------------------------------
 const tiplocToCrs = new Map();
 const tiplocStanox = new Map();
+const tiplocName = new Map();
 let stanoxToCrs = null; // built once the location records (which come first) have all been read
 const resolved = { direct: 0, viaStanox: 0, ambiguous: new Set() };
 // A station with several TIPLOCs (e.g. Clapham Junction) only gives its code to one of them.
@@ -67,6 +68,40 @@ function crsFor(tiploc) {
   resolved.ambiguous.add(tiploc);
   return null;
 }
+
+// Trains with no public stops: freight, empty stock, light engines, engineering and unadvertised trains.
+// Classified from the category code and headcode (the first digit of the four-character reporting code).
+const CLASSES = {
+  freight: { label: 'Freight', blurb: 'Freight trains: headcodes starting 4, 6, 7 or 8.' },
+  stock: { label: 'Empty stock', blurb: 'Empty passenger trains moving to and from depots and sidings.' },
+  light: { label: 'Light locomotives', blurb: 'Locomotives running on their own, without wagons or coaches.' },
+  engineering: { label: 'Engineering and test', blurb: 'Departmental trains: track maintenance, test and measurement trains.' },
+  other: { label: 'Specials and unadvertised', blurb: 'Trains with no public stops that are not freight or stock: unadvertised passenger moves and specials.' },
+};
+function classOf(head, cat) {
+  const d0 = head[0];
+  if (cat.startsWith('D')) return 'engineering';
+  if (cat === 'EE' || cat === 'EL' || cat === 'ES') return 'stock';
+  if (d0 === '0' || cat === 'ZZ') return 'light';
+  if ('4678'.includes(d0)) return 'freight';
+  if ('35'.includes(d0)) return 'stock';
+  return 'other';
+}
+const wmins = (t) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(2, 4)) : null); // working times: "0300" or "0300H"
+function workingOf(seg) {
+  const head = seg.signalling_id || '    ', cat = seg.CIF_train_category || '';
+  const locs = [];
+  let clock = 0;
+  for (const l of seg.schedule_location || []) {
+    const m = wmins(l.arrival ?? l.departure ?? l.pass);
+    if (m === null) continue;
+    let t = m + Math.floor(clock / 1440) * 1440;
+    if (t < clock - 720) t += 1440;
+    clock = Math.max(clock, t);
+    locs.push({ tl: l.tiploc_code, crs: crsFor(l.tiploc_code), kind: l.pass ? 'pass' : 'stop', t });
+  }
+  return { head, cls: classOf(head, cat), locs };
+}
 const best = Object.fromEntries(Object.keys(DAYS).map((k) => [k, new Map()])); // uid -> record
 const seen = { schedules: 0, passenger: 0, notTrain: 0, noPublicStops: 0 };
 
@@ -76,6 +111,7 @@ for await (const line of rl) {
   if (o.TiplocV1) {
     if (o.TiplocV1.crs_code) tiplocToCrs.set(o.TiplocV1.tiploc_code, o.TiplocV1.crs_code);
     if (o.TiplocV1.stanox) tiplocStanox.set(o.TiplocV1.tiploc_code, o.TiplocV1.stanox);
+    if (o.TiplocV1.tps_description) tiplocName.set(o.TiplocV1.tiploc_code, o.TiplocV1.tps_description);
     continue;
   }
   const s = o.JsonScheduleV1;
@@ -122,8 +158,12 @@ for await (const line of rl) {
       const d = unwrap(dep);
       if (crs) stops.push({ crs, board: l.location_type !== 'LT' && dep !== null, alight: l.location_type !== 'LO' && arr !== null, dep: d });
     }
-    if (stops.length < 2) { seen.noPublicStops++; continue; }
-    rec = { stp, operator: s.atoc_code || '??', stops, category: seg.CIF_train_category };
+    if (stops.length < 2) {
+      seen.noPublicStops++;
+      rec = { stp, nonPublic: true, work: workingOf(seg) };
+    } else {
+      rec = { stp, operator: s.atoc_code || '??', stops, category: seg.CIF_train_category };
+    }
   }
   for (const key of days) {
     const cur = best[key].get(s.CIF_train_uid);
@@ -133,7 +173,7 @@ for await (const line of rl) {
 
 // ---- Pass 2: build the graph for each day type ------------------------------------------------
 function buildDay(key) {
-  const services = [...best[key].values()].filter((r) => !r.cancelled);
+  const services = [...best[key].values()].filter((r) => !r.cancelled && !r.nonPublic);
   const out = Array.from({ length: N }, () => new Set());
   const trains = new Array(N).fill(0);
   const ops = Array.from({ length: N }, () => new Set());
@@ -201,11 +241,79 @@ function buildDay(key) {
   };
 }
 
+// ---- Freight and other trains with no public stops ----------------------------------------------
+const UPPER = new Set(['GBRF', 'DRS', 'DBC', 'FHH', 'EWS', 'TMD', 'CS', 'MD', 'LT', 'RTC', 'IEP', 'UK', 'MOD', 'TC', 'SS', 'DB', 'LSL', 'FLT', 'PS', 'RMD', 'MCT', 'LP', 'VA', 'TTUK', 'ZG', 'AES', 'AHC', 'EWS', 'RP', 'RSMD', 'UDT', 'T&RSMD']);
+const ABBREV = { SDGS: 'Sidings', SDG: 'Siding', TML: 'Terminal', TERM: 'Terminal', JN: 'Junction', JUNC: 'Junction', 'EURO': 'Euro' };
+function prettyName(desc) {
+  // Split on spaces and brackets, keeping them, so each word is tidied on its own.
+  return desc.split(/(\s+|[()])/).map((w) => {
+    if (!w || /^(\s+|[()])$/.test(w)) return w;
+    const bare = w.toUpperCase();
+    if (ABBREV[bare]) return ABBREV[bare];
+    if (UPPER.has(bare) || /[.&\d,]/.test(w)) return bare.replace('GBRF', 'GBRf');
+    return w.toLowerCase().replace(/(^|[\-'/])([a-z])/g, (_, x, y) => x + y.toUpperCase());
+  }).join('');
+}
+const miles = (a, b) => km(a, b) * 0.621371;
+
+function buildFreight(key) {
+  const works = [...best[key].values()].filter((r) => r.nonPublic).map((r) => r.work);
+  const names = Object.keys(CLASSES);
+  const trains = {}, pass = {}, stop = {}, terms = {}, longest = {};
+  for (const c of names) { trains[c] = 0; pass[c] = new Array(N).fill(0); stop[c] = new Array(N).fill(0); terms[c] = new Map(); longest[c] = []; }
+  const place = (l) => (l.crs && indexOf.has(l.crs) ? stations[indexOf.get(l.crs)][1] : prettyName(tiplocName.get(l.tl) || l.tl));
+  for (const w of works) {
+    const c = w.cls;
+    trains[c]++;
+    const calls = new Map(); // station index -> did it stop there?
+    const path = [];
+    for (const l of w.locs) {
+      const i = l.crs ? indexOf.get(l.crs) : undefined;
+      if (i === undefined) continue;
+      calls.set(i, calls.get(i) || l.kind === 'stop');
+      if (path[path.length - 1] !== i) path.push(i);
+    }
+    for (const [i, stopped] of calls) (stopped ? stop : pass)[c][i]++;
+    const first = w.locs[0], last = w.locs[w.locs.length - 1];
+    if (!first || !last) continue;
+    for (const [l, which] of [[first, 'starts'], [last, 'ends']]) {
+      const k = tiplocStanox.get(l.tl) || l.tl;
+      let e = terms[c].get(k);
+      if (!e) terms[c].set(k, (e = { starts: 0, ends: 0, names: new Map(), station: -1 }));
+      e[which]++;
+      const n = place(l);
+      e.names.set(n, (e.names.get(n) || 0) + 1);
+      if (l.crs && indexOf.has(l.crs)) e.station = indexOf.get(l.crs);
+    }
+    // Length of the working: along its route through the listed stations (yards have no coordinates).
+    let mi = 0;
+    for (let k = 1; k < path.length; k++) mi += miles(stations[path[k - 1]], stations[path[k]]);
+    if (path.length >= 2) longest[c].push({ head: w.head, from: place(first), to: place(last), miles: Math.round(mi), mins: last.t - first.t, stations: path.length });
+  }
+  const out = { trains, pass, stop, terminals: {}, longest: {} };
+  for (const c of names) {
+    out.terminals[c] = [...terms[c].values()]
+      .map((e) => [[...e.names].sort((a, b) => b[1] - a[1])[0][0], e.starts, e.ends, e.station])
+      .sort((a, b) => b[1] + b[2] - (a[1] + a[2]) || a[0].localeCompare(b[0])).slice(0, 60);
+    out.longest[c] = longest[c].sort((a, b) => b.miles - a.miles).slice(0, 30);
+  }
+  return out;
+}
+
 const days = {};
 for (const key of Object.keys(DAYS)) {
   days[key] = buildDay(key);
   console.log(`${key}: ${days[key].services} train services, ${days[key].adj.filter((a) => a.length).length} stations with a train`);
 }
+
+const freightDays = {};
+for (const key of Object.keys(DAYS)) {
+  freightDays[key] = { date: DAYS[key].date, label: DAYS[key].label, passenger: days[key].services, ...buildFreight(key) };
+  console.log(`${key}: ${Object.entries(freightDays[key].trains).map(([c, n]) => `${c} ${n}`).join(', ')}`);
+}
+const freightOutput = process.env.FREIGHT_OUT || path.join(root, 'public', 'trivia', 'freight.json');
+fs.writeFileSync(freightOutput, JSON.stringify({ built: new Date().toISOString().slice(0, 10), classes: CLASSES, days: freightDays }));
+console.log(`wrote ${freightOutput} (${(fs.statSync(freightOutput).size / 1e6).toFixed(1)} MB)`);
 
 const unmatched = stations.filter((s, i) => !Object.values(days).some((d) => d.adj[i].length || d.trains[i]));
 fs.writeFileSync(output, JSON.stringify({
