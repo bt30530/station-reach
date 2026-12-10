@@ -405,20 +405,76 @@ function kindOf(r) {
   return { icon: ICONS.pin, label: nice[0].toUpperCase() + nice.slice(1), cls: '' };
 }
 
-function attachSearch(input, box, { stopsOnly, onPick, current }) {
-  let timer, results = [], active = -1, seq = 0;
+// ---- Instant station matching from our own list (names and CRS codes) -------------------------------
+// Typing "clj" or "london br" shows matches straight away; the timetable service's answers are added behind them.
+let stationList = null;
+const normName = (s) => s.toLowerCase().replace(/['’.]/g, '').replace(/[-&,/()]/g, ' ').replace(/\s+/g, ' ').trim();
+fetch('/stations.json').then((r) => r.json())
+  .then((l) => { stationList = l.map(([crs, name, lat, lon]) => ({ crs, name, lat, lon, n: normName(name) })); }).catch(() => {});
+function localMatches(text) {
+  if (!stationList) return [];
+  const q = normName(text);
+  if (!q) return [];
+  const toks = q.split(' '), found = [];
+  for (const s of stationList) {
+    let score = -1;
+    if (s.crs.toLowerCase() === q) score = 0;                       // the station code, e.g. CLJ
+    else if (s.n.startsWith(q)) score = 1;                          // starts with what you typed
+    else if (toks.every((t) => s.n.split(' ').some((w) => w.startsWith(t)))) score = 2; // every word starts a word of the name
+    else if (s.n.includes(q)) score = 3;
+    if (score >= 0) found.push([score, s]);
+  }
+  return found.sort((a, b) => a[0] - b[0] || a[1].n.length - b[1].n.length || a[1].name.localeCompare(b[1].name))
+    .slice(0, 8).map(([, s]) => ({ type: 'STOP', name: s.name, crs: s.crs, lat: s.lat, lon: s.lon, modes: ['RAIL'], areas: [], local: true }));
+}
+const kmBetween = (a, b) => {
+  const r = Math.PI / 180, h = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+};
+const nearest = (list, to, maxKm) => list.map((x) => [kmBetween(x, to), x]).filter(([d]) => d <= maxKm).sort((a, b) => a[0] - b[0])[0]?.[1];
+// The code for a service result, when it is one of the stations in our list.
+function crsOf(r) {
+  if (r.crs) return r.crs;
+  if (!stationList || r.lat == null) return '';
+  const near = stationList.filter((s) => kmBetween(s, r) < 0.3);
+  const n = normName(r.name);
+  return (near.find((s) => n.includes(s.n) || s.n.includes(n)) || {}).crs || '';
+}
+
+function attachSearch(input, box, { stopsOnly, onPick, current, local }) {
+  let timer, results = [], active = -1, seq = 0, lastApi = [];
   const render = () => {
     box.innerHTML = results.map((r, i) => {
-      const k = kindOf(r), area = areaLabel(r);
-      return `<button type="button" data-i="${i}" class="${i === active ? 'active' : ''}"><span class="kind ${k.cls}" title="${k.label}">${k.icon}</span><span class="nm">${esc(r.name)}<small>${k.label}${area ? ' · ' + esc(area) : ''}</small></span></button>`;
+      const k = kindOf(r), area = areaLabel(r), crs = local && k.cls === 'rail' ? crsOf(r) : '';
+      return `<button type="button" data-i="${i}" class="${i === active ? 'active' : ''}"><span class="kind ${k.cls}" title="${k.label}">${k.icon}</span><span class="nm">${esc(r.name)}<small>${k.label}${crs ? ' · ' + crs : ''}${area ? ' · ' + esc(area) : ''}</small></span></button>`;
     }).join('');
     box.style.display = results.length ? 'block' : 'none';
   };
-  const pick = (r) => { results = []; render(); input.value = r.name; onPick(r); };
+  // A match from our own list has no timetable-service id yet: find the service's stop at the same place.
+  const resolve = async (r) => {
+    let hit = nearest(lastApi.filter((x) => x.type === 'STOP'), r, 0.5);
+    if (hit) return hit;
+    try {
+      const found = (await api('/geocode', { text: r.name, language: 'en', type: 'STOP' }))
+        .filter((x) => x.country === 'GB' && (x.modes || []).some((m) => RAIL_STOP_MODES.includes(m)));
+      return nearest(found, r, 2) || found[0] || null;
+    } catch { return null; }
+  };
+  const pick = async (r) => {
+    results = []; render(); input.value = r.name;
+    if (!r.local) { onPick(r); return; }
+    clearTimeout(timer); const my = ++seq;
+    const hit = await resolve(r);
+    if (my !== seq || !hit) return;
+    input.value = hit.name; onPick(hit);
+  };
   input.addEventListener('input', () => {
     clearTimeout(timer);
     const text = input.value.trim();
-    if (text.length < 2) { results = []; render(); return; }
+    const mine = local ? localMatches(text) : [];
+    if (text.length < (local ? 1 : 2)) { results = []; render(); return; }
+    if (mine.length) { results = mine; active = 0; render(); } // instant, before the service answers
+    if (text.length < 2) return;
     timer = setTimeout(async () => {
       const my = ++seq;
       const q = { text, language: 'en' };
@@ -428,7 +484,13 @@ function attachSearch(input, box, { stopsOnly, onPick, current }) {
         if (my !== seq) return;
         r = r.filter((x) => x.country === 'GB');
         if (stopsOnly) r = r.filter((x) => (x.modes || []).some((m) => RAIL_STOP_MODES.includes(m)));
-        results = r.slice(0, 8); active = -1; render();
+        lastApi = r;
+        if (local) {
+          // Our own matches first, then service results that aren't the same place (such as tram stops).
+          const extra = r.filter((x) => !mine.some((m) => kmBetween(m, x) < 0.4));
+          results = [...mine, ...extra].slice(0, 8); active = results.length ? 0 : -1;
+        } else { results = r.slice(0, 8); active = -1; }
+        render();
       } catch { /* ignore typing-time errors */ }
     }, 220);
   });
@@ -879,7 +941,7 @@ function setDest(d, { scroll = true } = {}) {
 }
 function refreshAll() { syncUrl(); loadDirect(); loadTrip(); }
 
-attachSearch($('home'), $('home-s'), { stopsOnly: true, current: () => state.home?.name, onPick: (r) => {
+attachSearch($('home'), $('home-s'), { stopsOnly: true, local: true, current: () => state.home?.name, onPick: (r) => {
   // A new home station starts afresh: the old destination (and its red route) no longer applies.
   if (r.id !== state.home?.id) { state.dest = null; $('dest').value = ''; }
   state.home = { id: r.id, name: r.name }; refreshAll();

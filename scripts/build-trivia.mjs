@@ -33,7 +33,7 @@ const NOT_TRAINS = new Set(['BR', 'BS', 'SS']);
 // When several records for one train apply on a day, the highest wins (cancel > overlay > new > permanent).
 const STP_RANK = { P: 1, N: 2, O: 3, C: 4 };
 
-const stations = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'stations.json'), 'utf8'));
+const stations = JSON.parse(fs.readFileSync(path.join(root, 'public', 'stations.json'), 'utf8'));
 const crsList = stations.map((s) => s[0]);
 const indexOf = new Map(crsList.map((c, i) => [c, i]));
 const N = crsList.length;

@@ -33,7 +33,7 @@ no train (mostly Underground and DLR, which aren't in the national timetable).
 
 The passenger rankings only count trains with public stops (no freight, empty stock or buses). The highest-priority schedule record wins on the
 day (cancellation, then overlay, then new, then permanent). A change is a change of train at the same station, with no
-walking links and no allowance for connection times. `scripts/stations.json` is the station list (code, name, latitude,
+walking links and no allowance for connection times. `public/stations.json` is the station list (also used for the home station search) (code, name, latitude,
 longitude); stations with several timetable locations are matched through their shared STANOX plus a few aliases.
 The **Freight and other trains** tab (`public/trivia/freight.json`, written by the same script) covers the trains with no
 public stops, grouped by category code and headcode into freight, empty stock, light locomotives, engineering and
