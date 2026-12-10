@@ -30,8 +30,8 @@ h2 { font-size: 19px; margin: 0 0 4px; }
 @media (prefers-color-scheme: dark) {
   :root { --tab-blue: #1d2a40; --tab-blue-ink: #a9c8ff; --tab-green: #12332a; --tab-green-ink: #8fdcbc; --tab-amber: #3a2a10; --tab-amber-ink: #f5c27a; }
 }
-.tabs { display: flex; justify-content: flex-end; gap: 4px; align-items: flex-end; border-bottom: 3px solid var(--tab-blue-line); margin: 0 0 14px; }
-.tab { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 132px; height: 46px; border-radius: 10px 10px 0 0;
+.tabs { display: flex; gap: 6px; align-items: center; margin: 0 0 0 auto; }
+.tab { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 120px; height: 40px; padding: 0 14px; border-radius: 10px;
   font-size: 14px; font-weight: 500; line-height: 1.15; text-decoration: none; }
 .tab small { font-size: 10.5px; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; margin-top: 2px; }
 .tab:hover { filter: brightness(.95); }
@@ -39,12 +39,12 @@ h2 { font-size: 19px; margin: 0 0 4px; }
 .tab.blue { background: var(--tab-blue); color: var(--tab-blue-ink); }
 .tab.green { background: var(--tab-green); color: var(--tab-green-ink); }
 .tab.amber { background: var(--tab-amber); color: var(--tab-amber-ink); }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-top: 18px; }
+.panel { background: var(--panel); border-radius: 12px; padding: 18px; margin-top: 18px; }
 .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .field { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 220px; flex: 1; }
 .field label, .lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 input[type=text], select {
-  font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  font: inherit; color: var(--ink); background: var(--bg); border: 1.5px solid var(--edge);
   border-radius: 8px; padding: 9px 11px; width: 100%;
 }
 input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
@@ -56,23 +56,22 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .search-box .clear:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .search-box input:placeholder-shown + .clear { display: none; }
 .suggest { position: absolute; top: 100%; left: 0; right: 0; z-index: 1000; background: var(--panel);
-  border: 1px solid var(--line); border-radius: 8px; margin-top: 4px; box-shadow: 0 6px 24px rgba(0,0,0,.15);
+  border-radius: 8px; margin-top: 4px; box-shadow: 0 6px 24px rgba(0,0,0,.15);
   max-height: 300px; overflow: auto; display: none; }
 .suggest button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left;
   border: 0; background: none; color: var(--ink); font: inherit; padding: 8px 11px; cursor: pointer; }
 .suggest button:hover, .suggest button.active { background: var(--accent-soft); }
 .suggest small { color: var(--muted); }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; max-width: 100%; }
-.seg button { font: inherit; border: 0; background: var(--bg); color: var(--ink); padding: 9px 14px; cursor: pointer; }
-.seg button + button { border-left: 1px solid var(--line); }
+.seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--bg); border-radius: 11px; max-width: 100%; }
+.seg button { font: inherit; border: 0; border-radius: 8px; background: transparent; color: var(--ink); padding: 9px 14px; cursor: pointer; }
 .seg button.on { background: var(--accent); color: #fff; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
 .stat { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
 .stat b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
 .stat span { font-size: 12.5px; color: var(--muted); }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
-th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--line); padding: 6px 8px; }
-td { padding: 7px 8px; border-bottom: 1px solid var(--line); }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; padding: 6px 8px; }
+td { padding: 9px 8px; }
 tr.item { cursor: pointer; }
 tr.item:hover { background: var(--accent-soft); }
 tr.item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -83,7 +82,7 @@ td small { color: var(--muted); margin-left: 6px; }
 .bar { display: inline-block; height: 8px; background: var(--accent); border-radius: 4px; vertical-align: middle; margin-right: 8px; opacity: .8; }
 tr.det td { background: var(--bg); padding: 12px 14px 16px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
-.chips span { border: 1px solid var(--line); border-radius: 999px; background: var(--panel); padding: 2px 10px; font-size: 13px; }
+.chips span { border-radius: 999px; background: var(--bg); padding: 2px 10px; font-size: 13px; }
 .chips span.more { border: 0; background: none; color: var(--muted); }
 .lbl.sec { display: block; margin-top: 12px; }
 .linkbtn { font: inherit; color: var(--accent); background: none; border: 0; padding: 6px 0; cursor: pointer; }
@@ -139,13 +138,24 @@ footer a { color: inherit; }
 footer p { margin: 0 0 8px; }
 footer .copyright { margin-top: 10px; }
 </style>
+<link rel="stylesheet" href="/ui.css">
 </head>
-<body>
+<body class="p-trivia">
+<header class="top glass">
+  <div class="bar-in">
+    <a class="logo" href="/" aria-label="Station Reach home"><img src="/favicon.svg" alt=""></a>
+    <nav class="tabs" aria-label="Related pages">
+      <a class="tab green" href="/">Station Reach</a>
+      <a class="tab amber" href="https://will-it-run.tobermory.io" target="_blank" rel="noopener">Will it run?<small>experimental</small></a>
+    </nav>
+  </div>
+</header>
+<nav class="jumpbar glass" aria-label="On this page"><div class="bar-in">
+  <span class="jump-lbl">On this page</span>
+  <span class="grp" data-view="passenger"><a class="jump on" href="#sec-changes">Fewest changes</a><a class="jump" href="#sec-stats">Station statistics</a></span>
+  <span class="grp" data-view="freight" hidden><a class="jump" href="#sec-where">Where they run</a><a class="jump" href="#sec-terminals">Busiest terminals</a><a class="jump" href="#sec-workings">Longest workings</a></span>
+</div></nav>
 <main>
-  <nav class="tabs" aria-label="Related pages">
-    <a class="tab green" href="/">Station Reach</a>
-    <a class="tab amber" href="https://will-it-run.tobermory.io" target="_blank" rel="noopener">Will it run?<small>experimental</small></a>
-  </nav>
   <h1>Train trivia</h1>
   <p class="sub">Which stations are the best connected, the busiest, the most remote? Worked out from the national timetable for a typical weekday, Saturday and Sunday.</p>
 
@@ -154,7 +164,7 @@ footer .copyright { margin-top: 10px; }
   </div>
 
   <div id="v-passenger">
-  <section class="panel">
+  <section class="panel" id="sec-changes" data-sec>
     <h2>Fewest changes between two stations</h2>
     <p class="note" style="margin:2px 0 10px">A change means leaving one train and boarding another at the same station. Walking between stations and Underground links are not counted, so in real life you may be able to do a journey with fewer changes than shown here.</p>
     <div class="controls">
@@ -177,7 +187,7 @@ footer .copyright { margin-top: 10px; }
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel" id="sec-stats" data-sec>
     <h2>Station statistics</h2>
     <div class="controls">
       <div>
@@ -224,7 +234,7 @@ footer .copyright { margin-top: 10px; }
       <p class="note">These are the trains with <b>no public stops</b>: none of them carries passengers. They are planned train paths, and freight only runs when there is something to carry, so not every path is used on the day.</p>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="sec-where" data-sec>
       <h2 id="fst-title">Where they run</h2>
       <p class="blurb" id="fst-blurb"></p>
       <div class="controls">
@@ -241,7 +251,7 @@ footer .copyright { margin-top: 10px; }
       <button class="linkbtn" id="fst-more" hidden></button>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="sec-terminals" data-sec>
       <h2 id="fterm-title">Busiest terminals and yards</h2>
       <p class="blurb" id="fterm-blurb"></p>
       <table>
@@ -251,7 +261,7 @@ footer .copyright { margin-top: 10px; }
       <button class="linkbtn" id="fterm-more" hidden></button>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="sec-workings" data-sec>
       <h2>Longest workings</h2>
       <p class="blurb" id="flong-blurb"></p>
       <table>
@@ -275,6 +285,7 @@ footer .copyright { margin-top: 10px; }
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="/ui.js" defer></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

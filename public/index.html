@@ -43,8 +43,8 @@ h3 { font-size: 15px; margin: 0 0 8px; }
 @media (prefers-color-scheme: dark) {
   :root { --tab-blue: #1d2a40; --tab-blue-ink: #a9c8ff; --tab-green: #12332a; --tab-green-ink: #8fdcbc; --tab-amber: #3a2a10; --tab-amber-ink: #f5c27a; }
 }
-.tabs { display: flex; justify-content: flex-end; gap: 4px; align-items: flex-end; border-bottom: 3px solid var(--tab-green-line); margin: 0 0 14px; }
-.tab { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 132px; height: 46px; border-radius: 10px 10px 0 0;
+.tabs { display: flex; gap: 6px; align-items: center; margin: 0 0 0 auto; }
+.tab { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 120px; height: 40px; padding: 0 14px; border-radius: 10px;
   font-size: 14px; font-weight: 500; line-height: 1.15; text-decoration: none; }
 .tab small { font-size: 10.5px; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; margin-top: 2px; }
 .tab:hover { filter: brightness(.95); }
@@ -52,12 +52,12 @@ h3 { font-size: 15px; margin: 0 0 8px; }
 .tab.blue { background: var(--tab-blue); color: var(--tab-blue-ink); }
 .tab.green { background: var(--tab-green); color: var(--tab-green-ink); }
 .tab.amber { background: var(--tab-amber); color: var(--tab-amber-ink); }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-top: 18px; }
+.panel { background: var(--panel); border-radius: 12px; padding: 18px; margin-top: 18px; }
 .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .field { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 220px; flex: 1; }
 .field label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 input[type=text], input[type=date] {
-  font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  font: inherit; color: var(--ink); background: var(--bg); border: 1.5px solid var(--edge);
   border-radius: 8px; padding: 9px 11px; width: 100%;
 }
 input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
@@ -69,7 +69,7 @@ input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .search-box .clear:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .search-box input:placeholder-shown + .clear { display: none; }
 .suggest { position: absolute; top: 100%; left: 0; right: 0; z-index: 1000; background: var(--panel);
-  border: 1px solid var(--line); border-radius: 8px; margin-top: 4px; box-shadow: 0 6px 24px rgba(0,0,0,.15);
+  border-radius: 8px; margin-top: 4px; box-shadow: 0 6px 24px rgba(0,0,0,.15);
   max-height: 300px; overflow: auto; display: none; }
 .suggest button { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--ink);
   font: inherit; padding: 8px 11px; cursor: pointer; }
@@ -79,9 +79,8 @@ input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .suggest .kind.rail { color: var(--accent); background: var(--accent-soft); }
 .suggest .nm { min-width: 0; }
 .suggest small { color: var(--muted); margin-left: 6px; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.seg button { font: inherit; border: 0; background: var(--bg); color: var(--ink); padding: 9px 14px; cursor: pointer; }
-.seg button + button { border-left: 1px solid var(--line); }
+.seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--bg); border-radius: 11px; }
+.seg button { font: inherit; border: 0; border-radius: 8px; background: transparent; color: var(--ink); padding: 9px 14px; cursor: pointer; }
 .seg button.on { background: var(--accent); color: #fff; }
 .check { display: flex; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); padding-bottom: 9px; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
@@ -97,8 +96,8 @@ input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 #map { height: 420px; border-radius: 10px; margin-top: 12px; background: var(--bg); }
 .grid2 { display: grid; grid-template-columns: 1fr; gap: 18px; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
-th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--line); padding: 6px 8px; }
-td { padding: 7px 8px; border-bottom: 1px solid var(--line); }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; padding: 6px 8px; }
+td { padding: 9px 8px; }
 tbody tr { cursor: pointer; }
 tbody tr:hover { background: var(--accent-soft); }
 td.num, th.num { text-align: right; }
@@ -112,7 +111,7 @@ td.num, th.num { text-align: right; }
 .timeline .row:hover rect.bg { fill: var(--accent-soft); }
 .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--muted); margin: 6px 0 4px; }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-.tip { position: fixed; z-index: 2000; pointer-events: none; background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+.tip { position: fixed; z-index: 2000; pointer-events: none; background: var(--panel); color: var(--ink);
   border-radius: 10px; padding: 12px 14px; font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,.18); width: max-content; max-width: min(460px, calc(100vw - 16px)); display: none; }
 /* One leg: times | coloured rail with a square at each end | stations | operator and direction */
 .tip .legs { display: grid; grid-template-columns: 40px 10px auto minmax(0, 1fr); column-gap: 10px; }
@@ -124,7 +123,7 @@ td.num, th.num { text-align: right; }
 .tip .leg .rail i:first-child { top: 5px; }
 .tip .leg .rail i:last-child { bottom: 5px; }
 .tip .leg .st { grid-column: 3; white-space: nowrap; font-weight: 500; }
-.tip .leg .op { grid-column: 4; grid-row: 1 / 3; align-self: stretch; display: flex; flex-direction: column; justify-content: center; color: var(--muted); font-size: 12px; line-height: 1.35; padding-left: 12px; border-left: 1px solid var(--line); }
+.tip .leg .op { grid-column: 4; grid-row: 1 / 3; align-self: stretch; display: flex; flex-direction: column; justify-content: center; color: var(--muted); font-size: 12px; line-height: 1.35; padding-left: 12px; }
 .tip .leg .op b { display: block; color: var(--ink); font-weight: 500; }
 /* Between legs: an interchange or a walk, sitting under the rail */
 .tip .gap { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 6px 0 6px 50px; color: var(--muted); font-size: 12px; }
@@ -137,10 +136,10 @@ td.num, th.num { text-align: right; }
 .setting { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .setting .seg { max-width: 100%; overflow-x: auto; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px;
+.chip { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 0; border-radius: 999px;
   background: var(--bg); color: var(--muted); cursor: pointer; font-size: 14px; user-select: none; }
 .chip input { margin: 0; accent-color: var(--accent); }
-.chip:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+.chip:has(input:checked) { background: var(--accent-soft); color: var(--ink); }
 .chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .seg button small { opacity: .75; margin-left: 4px; }
 footer { color: var(--muted); font-size: 12.5px; margin-top: 28px; }
@@ -152,13 +151,23 @@ footer .copyright { margin-top: 10px; }
 td.num { white-space: nowrap; }
 @media (min-width: 900px) { .grid2 { grid-template-columns: 1.15fr 1fr; } }
 </style>
+<link rel="stylesheet" href="/ui.css">
 </head>
-<body>
+<body class="p-home">
+<header class="top glass">
+  <div class="bar-in">
+    <a class="logo" href="/" aria-label="Station Reach home"><img src="/favicon.svg" alt=""></a>
+    <nav class="tabs" aria-label="Related pages">
+      <a class="tab blue" href="/trivia/">Train trivia</a>
+      <a class="tab amber" href="https://will-it-run.tobermory.io" target="_blank" rel="noopener">Will it run?<small>experimental</small></a>
+    </nav>
+  </div>
+</header>
+<nav class="jumpbar glass" aria-label="On this page"><div class="bar-in">
+  <span class="jump-lbl">On this page</span>
+  <a class="jump on" href="#direct">Direct trains</a><a class="jump" href="#trip">Getting to…</a><a class="jump" href="#settings">Journey settings</a>
+</div></nav>
 <main>
-  <nav class="tabs" aria-label="Related pages">
-    <a class="tab blue" href="/trivia/">Train trivia</a>
-    <a class="tab amber" href="https://will-it-run.tobermory.io" target="_blank" rel="noopener">Will it run?<small>experimental</small></a>
-  </nav>
   <h1>Station Reach</h1>
   <p class="sub">Where do trains from a station go, how often, and how well does it connect to the places you care about?</p>
 
@@ -182,7 +191,7 @@ td.num { white-space: nowrap; }
     </div>
   </div>
 
-  <section class="panel" id="direct">
+  <section class="panel" id="direct" data-sec>
     <h2 id="direct-title">Direct trains</h2>
     <div class="status" id="direct-status"></div>
     <div class="stats" id="direct-stats"></div>
@@ -202,7 +211,7 @@ td.num { white-space: nowrap; }
     </div>
   </section>
 
-  <section class="panel" id="trip">
+  <section class="panel" id="trip" data-sec>
     <h2>Getting to…</h2>
     <div class="controls">
       <div class="field">
@@ -215,7 +224,7 @@ td.num { white-space: nowrap; }
     <div id="trip-out"></div>
   </section>
 
-  <section class="panel" id="settings">
+  <section class="panel" id="settings" data-sec>
     <h2>Journey settings</h2>
     <p class="note" style="margin:0 0 14px">These apply to everything on the page: the direct services from your station and every journey plan.</p>
     <div class="settings">
@@ -244,6 +253,7 @@ td.num { white-space: nowrap; }
 <div class="tip" id="tip"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="/ui.js" defer></script>
 <script>
 const API = 'https://api.transitous.org/api/v1';
 const TZ = 'Europe/London';
@@ -759,8 +769,8 @@ function drawHours(hours) {
   let s = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Departures per hour">`;
   for (let h = first; h <= last; h++) {
     const x = (h - first) * bw, bh = (hours[h] / max) * (H - 30);
-    s += `<rect x="${x + 2}" y="${H - 16 - bh}" width="${bw - 4}" height="${bh}" rx="2" fill="var(--accent)" opacity=".75"><title>${String(h % 24).padStart(2, '0')}:00 – ${hours[h]} trains</title></rect>`;
-    if (hours[h]) s += `<text x="${x + bw / 2}" y="${H - 20 - bh}" text-anchor="middle">${hours[h]}</text>`;
+    s += `<rect class="hb" style="transition-delay:${(h - first) * 45}ms" x="${x + 2}" y="${H - 16 - bh}" width="${bw - 4}" height="${bh}" rx="2" fill="var(--accent)" opacity=".75"><title>${String(h % 24).padStart(2, '0')}:00 – ${hours[h]} trains</title></rect>`;
+    if (hours[h]) s += `<text class="hv" style="transition-delay:${(h - first) * 45 + 500}ms" x="${x + bw / 2}" y="${H - 20 - bh}" text-anchor="middle">${hours[h]}</text>`;
     if ((h - first) % 2 === 0) s += `<text x="${x + bw / 2}" y="${H - 3}" text-anchor="middle">${String(h % 24).padStart(2, '0')}</text>`;
   }
   $('hours').innerHTML = `<h3 style="margin-top:14px">Departures each hour</h3>` + s + '</svg>';
@@ -815,7 +825,7 @@ function timeline(its, label) {
   const H = top + its.length * RH + 6;
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)} journeys across the day">`;
   for (let h = lo; h <= hi; h += 60) {
-    s += `<line x1="${x(h)}" x2="${x(h)}" y1="${top - 6}" y2="${H}" stroke="var(--line)"/>`;
+    s += `<line x1="${x(h)}" x2="${x(h)}" y1="${top - 6}" y2="${H}" stroke="var(--ink)" stroke-opacity=".08"/>`;
     if (((h - lo) / 60) % (hi - lo > 14 * 60 ? 2 : 1) === 0) s += `<text x="${x(h)}" y="12" text-anchor="middle">${clock(h)}</text>`;
   }
   its.forEach((it, i) => {
@@ -826,7 +836,7 @@ function timeline(its, label) {
     for (const l of it.legs) {
       if (l.mode === 'WALK') continue;
       const a = x(minOfDay(l.startTime)), b = x(minOfDay(l.endTime));
-      s += `<rect x="${a}" y="${y + 3}" width="${Math.max(2, b - a)}" height="${RH - 6}" rx="3" fill="${colourFor(l.agencyName || l.mode)}"/>`;
+      s += `<rect class="tb" style="transition-delay:${i * 70}ms" x="${a}" y="${y + 3}" width="${Math.max(2, b - a)}" height="${RH - 6}" rx="3" fill="${colourFor(l.agencyName || l.mode)}"/>`;
     }
     s += `<text x="${x(it.arr) + 6}" y="${y + 12}">${clock(it.arr)} · ${dur(it.mins)}</text></g>`;
   });

@@ -1,0 +1,57 @@
+/* Shared by the home page and the trivia page: sticky bars, rolling numbers, bars that fill, and the colours that replace borders. */
+:root { --edge: #868b92; --glass: rgba(246, 245, 241, .74); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --edge: #7d838b; --glass: rgba(19, 21, 23, .74); } }
+:root[data-theme="dark"] { --edge: #7d838b; --glass: rgba(19, 21, 23, .74); }
+html { scroll-behavior: smooth; scroll-padding-top: 116px; }
+.leaflet-container { z-index: 0; }
+
+/* Two sticky bars: the tabs, then this page's sections. */
+.glass { background: var(--glass); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); }
+.top { position: sticky; top: 0; z-index: 30; height: 56px; }
+.jumpbar { position: sticky; top: 56px; z-index: 20; height: 46px; }
+.bar-in { max-width: 1040px; margin: 0 auto; padding: 0 16px; height: 100%; display: flex; align-items: center; gap: 8px; }
+.jumpbar .bar-in { overflow-x: auto; scrollbar-width: none; }
+.jumpbar .bar-in::-webkit-scrollbar { display: none; }
+.logo { flex: none; display: block; width: 34px; height: 34px; }
+.logo img { display: block; width: 34px; height: 34px; border-radius: 9px; }
+.jump-lbl { flex: none; font-size: 12px; color: var(--muted); margin-right: 4px; }
+.jump { flex: none; border-radius: 999px; padding: 6px 14px; font-size: 13px; background: var(--bg); color: var(--ink); text-decoration: none; }
+.jump:hover { background: var(--accent-soft); }
+.jump:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.p-home .jump.on { background: var(--tab-green-line); color: #fff; }
+.p-trivia .jump.on { background: var(--tab-blue-line); color: #fff; }
+.grp { display: contents; }
+.grp[hidden] { display: none; }
+.seg.view { background: var(--panel); }
+.seg button:not(.on):hover { background: var(--accent-soft); }
+tbody tr td:first-child { border-radius: 8px 0 0 8px; }
+tbody tr td:last-child { border-radius: 0 8px 8px 0; }
+
+/* Numbers: each digit is a column of 0-9 that scrolls up to its value the first time it shows. */
+.rl-p { visibility: hidden; }
+.rl { display: inline-flex; align-items: flex-start; line-height: 1.25em; vertical-align: top; }
+.rl .ch, .rl .rd { display: inline-block; height: 1.25em; line-height: 1.25em; }
+.rl .ch { white-space: pre; }
+.rl .rd { overflow: hidden; }
+.rl .rs { display: block; transition: transform 1.1s cubic-bezier(.16, .84, .24, 1); }
+.rl .rs i { display: block; height: 1.25em; line-height: 1.25em; font-style: normal; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Bars fill the first time they show. */
+.bar { transition: width .9s cubic-bezier(.16, .84, .24, 1); }
+.hours rect.hb { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0); transition: transform .9s cubic-bezier(.16, .84, .24, 1); }
+.hours text.hv { opacity: 0; transition: opacity .4s; }
+.hours.go rect.hb { transform: none; }
+.hours.go text.hv { opacity: 1; }
+.timeline rect.tb { transform-box: fill-box; transform-origin: 0 50%; transform: scaleX(0); transition: transform .8s cubic-bezier(.16, .84, .24, 1); }
+.timeline.go rect.tb { transform: none; }
+
+@media (max-width: 600px) { .tab small { display: none; } .tab { min-width: 0; padding: 0 10px; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .rl .rs, .bar, .hours rect.hb, .hours text.hv, .timeline rect.tb { transition: none; }
+  .hours rect.hb, .timeline rect.tb { transform: none; }
+  .hours text.hv { opacity: 1; }
+}
+/* The page styles "span" inside tiles as small grey labels; the number spans must keep the number's own look. */
+.rl-p, .rl-w, .rl, .rl span { font-size: inherit !important; color: inherit !important; font-weight: inherit; }
