@@ -156,6 +156,7 @@ footer .copyright { margin-top: 10px; }
   <div id="v-passenger">
   <section class="panel">
     <h2>Fewest changes between two stations</h2>
+    <p class="note" style="margin:2px 0 10px">A change means leaving one train and boarding another at the same station. Walking between stations and Underground links are not counted, so in real life you may be able to do a journey with fewer changes than shown here.</p>
     <div class="controls">
       <div class="field">
         <label for="pa">From</label>
@@ -302,7 +303,7 @@ const operatorName = (c) => OPERATORS[c] || c;
 
 // Each ranking: how to read a number for a station, how to show it, and which way is "top".
 const CRITERIA = {
-  direct: { label: 'Direct destinations', unit: 'stations', top: 'desc', bar: true,
+  direct: { label: 'Direct destinations', unit: 'direct destination stations', top: 'desc', bar: true,
     blurb: 'Stations you can get to <b>without changing</b>.', get: (d, i) => d.adj[i].length },
   trains: { label: 'Trains a day', unit: 'trains', top: 'desc', bar: true,
     blurb: 'Passenger trains that call at the station (a train counts once, however many stops it makes).', get: (d, i) => d.trains[i] },
