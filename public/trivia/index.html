@@ -235,7 +235,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const num = (n) => Number(n).toLocaleString('en-GB');
 const pad2 = (n) => String(n).padStart(2, '0');
 // Minutes since the start of the service day; past 1440 means after midnight.
-const clock = (m) => (m == null ? '–' : `${pad2(Math.floor((m % 1440) / 60))}:${pad2(m % 60)}${m >= 1440 ? ' (+1)' : ''}`);
+const clock = (m) => (m == null ? '–' : `${pad2(Math.floor((m % 1440) / 60))}:${pad2(m % 60)}${m >= 1440 ? ' the next morning' : ''}`);
 const MILES = 0.621371;
 const milesBetween = (a, b) => {
   const r = Math.PI / 180;
