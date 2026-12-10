@@ -108,6 +108,10 @@ td .sub2 { display: block; color: var(--muted); font-size: 12.5px; }
 .tile { background: var(--accent-soft); border-radius: 10px; padding: 11px 13px; min-width: 0; }
 .tile b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .tile span { font-size: 12.5px; color: var(--muted); }
+.tile .two { display: flex; gap: 18px; }
+.tile .two > div { min-width: 0; }
+.tile .two b { white-space: nowrap; }
+.tile .two span { display: block; white-space: nowrap; }
 /* Train type tiles on the freight view: a coloured headline, and the whole tile is the button. */
 .ctiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
 @media (max-width: 820px) { .ctiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
@@ -277,6 +281,7 @@ const num = (n) => Number(n).toLocaleString('en-GB');
 const pad2 = (n) => String(n).padStart(2, '0');
 // Minutes since the start of the service day; past 1440 means after midnight.
 const clock = (m) => (m == null ? '–' : `${pad2(Math.floor((m % 1440) / 60))}:${pad2(m % 60)}${m >= 1440 ? ' the next morning' : ''}`);
+const hhmm = (m) => (m == null ? '–' : `${pad2(Math.floor((m % 1440) / 60))}:${pad2(m % 60)}`);
 const MILES = 0.621371;
 const milesBetween = (a, b) => {
   const r = Math.PI / 180;
@@ -317,7 +322,7 @@ const CRITERIA = {
     blurb: 'The last departure before 4am the next morning, so a train just after midnight counts as the previous day\'s last.', get: (d, i) => d.last[i] },
 };
 
-const S = { view: 'passenger', fclass: 'freight', fshown: 40, fterm: 25, flong: 12, ffilter: '', data: null, fdata: null, day: 'weekday', crit: 'direct', dir: null, shown: 50, filter: '', open: new Set(), all: new Set(), fopen: -1, flist: 12, fdetail: null, a: -1, b: -1 };
+const S = { view: 'passenger', fclass: 'freight', fshown: 40, fterm: 25, flong: 12, ffilter: '', data: null, fdata: null, day: 'weekday', crit: 'direct', dir: null, shown: 50, filter: '', open: new Set(), all: new Set(), allFar: new Set(), fopen: -1, flist: 12, fdetail: null, a: -1, b: -1 };
 const DAY_WORD = { weekday: 'weekday', saturday: 'Saturday', sunday: 'Sunday' };
 const params = new URLSearchParams(location.search);
 const dayParam = { weekday: 'weekday', sat: 'saturday', saturday: 'saturday', sun: 'sunday', sunday: 'sunday' }[params.get('day')];
@@ -344,6 +349,38 @@ function ranking() {
   return rows;
 }
 
+// The stations that take the most changes to reach: breadth-first from a station, level by level.
+function hardest(a) {
+  const adj = day().adj, dist = new Int16Array(adj.length).fill(-1);
+  dist[a] = 0;
+  let frontier = [a], last = [];
+  while (frontier.length) {
+    const next = [];
+    for (const u of frontier) for (const v of adj[u]) if (dist[v] < 0) { dist[v] = dist[u] + 1; next.push(v); }
+    if (next.length) last = next;
+    frontier = next;
+  }
+  return { changes: last.length ? dist[last[0]] - 1 : 0, list: last };
+}
+
+function hardestHtml(i) {
+  const { changes, list } = hardest(i), st = S.data.stations;
+  if (!list.length || changes < 1) return '';
+  const byDistance = list.map((j) => [j, milesBetween(st[i], st[j])]).sort((a, b) => b[1] - a[1]);
+  const [far, farMiles] = byDistance[0];
+  const path = route(i, far) || [];
+  const rest = byDistance.slice(1).map(([j]) => nm(j)).sort((a, b) => a.localeCompare(b));
+  const LIMIT = 12, all = S.allFar.has(i);
+  const shown = all ? rest : rest.slice(0, LIMIT);
+  return `<span class="lbl sec">Hardest to get to</span>
+    <p class="note" style="margin:4px 0 6px">The quickest route to each station, counting the fewest changes. The worst is <b>${changes}</b> (${changes + 1} trains), which is where the number above comes from.
+      ${list.length === 1 ? `Only <b>${esc(nm(far))}</b> is that hard to reach (${Math.round(farMiles)} mi away).` : `<b>${num(list.length)} stations</b> need that many. The furthest away in a straight line is <b>${esc(nm(far))}</b> (${Math.round(farMiles)} mi).`}</p>
+    <div class="path">${path.map((p) => `<span>${esc(nm(p))}</span>`).join('<i>→</i>')}</div>
+    <button class="linkbtn inline" data-route="${i},${far}">Show this route on the map</button>
+    ${rest.length ? `<div class="chips">${shown.map((n) => `<span>${esc(n)}</span>`).join('')}</div>
+    ${rest.length > LIMIT ? `<button class="linkbtn inline" data-allfar="${i}">${all ? 'Show fewer' : `and ${num(rest.length - LIMIT)} more: show all`}</button>` : ''}` : ''}`;
+}
+
 function detail(i) {
   const d = day(), st = S.data.stations;
   const far = d.adj[i].map((j) => [j, milesBetween(st[i], st[j])]).sort((a, b) => b[1] - a[1])[0];
@@ -357,10 +394,14 @@ function detail(i) {
       <div class="tile"><b>${num(d.trains[i])}</b><span>trains a day</span></div>
       <div class="tile"><b>${num(d.reach1[i])}</b><span>stations with one change</span></div>
       <div class="tile"><b>${d.ecc[i] ?? '–'}</b><span>changes to reach anywhere</span></div>
-      <div class="tile"><b>${clock(d.first[i])} – ${clock(d.last[i])}</b><span>first and last train</span></div>
+      <div class="tile"><div class="two">
+        <div><b>${hhmm(d.first[i])}</b><span>first train</span></div>
+        <div><b>${hhmm(d.last[i])}</b><span>last train</span>${d.last[i] >= 1440 ? '<span class="nm">next morning</span>' : ''}</div>
+      </div></div>
       <div class="tile"><b>${far ? esc(nm(far[0])) : '–'}</b><span>furthest direct${far ? ` (${Math.round(far[1])} mi)` : ''}</span></div>
     </div>
-    <span class="lbl">Train companies</span>
+    ${hardestHtml(i)}
+    <span class="lbl sec">Train companies</span>
     <div class="chips">${d.operators[i].map((o) => `<span>${esc(operatorName(o))}</span>`).join('')}</div>
     <span class="lbl sec">Direct to</span>
     <div class="chips">${shownNames.map((n) => `<span>${esc(n)}</span>`).join('')}</div>${tail}`;
@@ -749,6 +790,15 @@ async function start() {
     $('rows').querySelector(`tr.item[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest' });
   };
   $('rows').addEventListener('click', (e) => {
+    const go = e.target.closest('button[data-route]');
+    if (go) {
+      const [a, b] = go.dataset.route.split(',').map(Number);
+      S.a = a; S.b = b; $('pa').value = nm(a); $('pb').value = nm(b);
+      renderPair(); $('pair-out').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const far = e.target.closest('button[data-allfar]');
+    if (far) { const i = +far.dataset.allfar; S.allFar.has(i) ? S.allFar.delete(i) : S.allFar.add(i); render(); return; }
     const all = e.target.closest('button[data-all]');
     if (all) { const i = +all.dataset.all; S.all.has(i) ? S.all.delete(i) : S.all.add(i); render(); return; }
     const tr = e.target.closest('tr.item'); if (tr) toggle(tr);
