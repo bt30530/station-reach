@@ -103,7 +103,7 @@ td.dim { color: var(--muted); }
 .hc { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
 td .sub2 { display: block; color: var(--muted); font-size: 12.5px; }
 /* Station and freight detail tiles: a plain tinted background, no borders. 3 wide, 2 wide on phones. */
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 6px 0 14px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 10px; margin: 6px 0 14px; }
 @media (max-width: 560px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .tile { background: var(--accent-soft); border-radius: 10px; padding: 11px 13px; min-width: 0; }
 .tile b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -124,6 +124,10 @@ td .sub2 { display: block; color: var(--muted); font-size: 12.5px; }
 td.when small { display: block; margin: 0; }
 .linkbtn.inline { padding: 2px 4px; }
 #pair-map { height: 440px; border-radius: 10px; margin-top: 14px; }
+#pair-map.big { height: 660px; }
+.maprow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.maprow[hidden] { display: none; }
+.maprow .note { margin: 6px 0 0; }
 .leaflet-container { font: inherit; }
 .tiles-dark { filter: grayscale(1) invert(1) contrast(0.85) brightness(0.9); }
 footer { color: var(--muted); font-size: 12.5px; margin-top: 28px; }
@@ -162,7 +166,10 @@ footer .copyright { margin-top: 10px; }
     </div>
     <div class="pair-out" id="pair-out" aria-live="polite"></div>
     <div id="pair-map" hidden></div>
-    <p class="note" id="pair-note" hidden>Each line joins two stations with a direct train between them. It is a straight line, not the track.</p>
+    <div class="maprow" id="pair-note" hidden>
+      <p class="note">Each line joins two stations with a direct train between them. It is a straight line, not the track.</p>
+      <button type="button" class="linkbtn" id="pair-expand" aria-pressed="false">Expand map</button>
+    </div>
   </section>
 
   <section class="panel">
@@ -403,7 +410,8 @@ function route(a, b) {
 }
 
 // ---- Map of the chain of trains ---------------------------------------------------------------
-let map, tileLayer, routeLayer;
+let map, tileLayer, routeLayer, chain = [];
+const measure = document.createElement('canvas').getContext('2d');
 function setTiles() {
   const dark = matchMedia('(prefers-color-scheme: dark)').matches;
   if (tileLayer) tileLayer.remove();
@@ -412,6 +420,35 @@ function setTiles() {
     className: dark ? 'tiles-dark' : 'tiles-light',
   }).addTo(map);
 }
+// Put each station's label on whichever side (right, left, above, below) overlaps least with the
+// labels already placed, the markers and the edge of the map. Runs again whenever the zoom changes.
+function placeLabels() {
+  if (!map || !chain.length) return;
+  const size = map.getSize(), H = 26, GAP = 12;
+  measure.font = '12px system-ui, sans-serif';
+  const dots = chain.map((c) => map.latLngToContainerPoint(c.ll));
+  const placed = [];
+  const overlap = (a, b) => Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) * Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1));
+  chain.forEach((c, k) => {
+    const p = dots[k], w = Math.ceil(measure.measureText(c.name).width) + 18;
+    const options = {
+      right: { x1: p.x + GAP, y1: p.y - H / 2 }, left: { x1: p.x - GAP - w, y1: p.y - H / 2 },
+      top: { x1: p.x - w / 2, y1: p.y - GAP - H }, bottom: { x1: p.x - w / 2, y1: p.y + GAP },
+    };
+    let best = null;
+    for (const [dir, o] of Object.entries(options)) {
+      const box = { x1: o.x1, y1: o.y1, x2: o.x1 + w, y2: o.y1 + H };
+      let cost = 0;
+      for (const q of placed) cost += overlap(box, q) * 4;
+      dots.forEach((d, j) => { cost += overlap(box, { x1: d.x - 9, y1: d.y - 9, x2: d.x + 9, y2: d.y + 9 }) * (j === k ? 0 : 4); });
+      cost += (w * H - overlap(box, { x1: 0, y1: 0, x2: size.x, y2: size.y })) * 2; // off the edge of the map
+      if (!best || cost < best.cost) best = { cost, dir, box };
+    }
+    placed.push(best.box);
+    c.marker.unbindTooltip().bindTooltip(c.name, { permanent: true, direction: best.dir, offset: { right: [6, 0], left: [-6, 0], top: [0, -6], bottom: [0, 6] }[best.dir] });
+  });
+}
+
 function drawMap(path) {
   const box = $('pair-map');
   box.hidden = $('pair-note').hidden = !path || path.length < 2 || typeof L === 'undefined';
@@ -421,17 +458,27 @@ function drawMap(path) {
     setTiles();
     routeLayer = L.layerGroup().addTo(map);
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', setTiles);
+    map.on('zoomend', placeLabels);
+    $('pair-expand').addEventListener('click', () => {
+      const big = $('pair-map').classList.toggle('big');
+      $('pair-expand').textContent = big ? 'Shrink map' : 'Expand map';
+      $('pair-expand').setAttribute('aria-pressed', big);
+      map.invalidateSize();
+      map.fitBounds(L.latLngBounds(chain.map((c) => c.ll)), { padding: [60, 60], maxZoom: 10, animate: false });
+      placeLabels();
+    });
   }
   map.invalidateSize();
   routeLayer.clearLayers();
   const st = S.data.stations, pts = path.map((p) => [st[p][2], st[p][3]]);
   L.polyline(pts, { color: '#1f6feb', weight: 4, opacity: 0.85 }).addTo(routeLayer);
-  path.forEach((p, k) => {
+  chain = path.map((p, k) => {
     const colour = k === 0 ? '#0d8a5f' : k === path.length - 1 ? '#d64545' : '#d98a1f';
-    L.circleMarker(pts[k], { radius: 8, color: '#fff', weight: 2, fillColor: colour, fillOpacity: 1 })
-      .bindTooltip(nm(p), { permanent: true, direction: 'top', offset: [0, -8] }).addTo(routeLayer);
+    const marker = L.circleMarker(pts[k], { radius: 8, color: '#fff', weight: 2, fillColor: colour, fillOpacity: 1 }).addTo(routeLayer);
+    return { name: nm(p), ll: pts[k], marker };
   });
-  map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 10 });
+  map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 10, animate: false });
+  placeLabels();
 }
 
 function renderPair() {
